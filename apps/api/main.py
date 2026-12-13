@@ -216,3 +216,9 @@ async def progress(sid: Session) -> Progress:
                 )
             )
         return Progress(history=history, exercises=result(rows[-1]).exercises if rows else [])
+
+
+from dataset import admin, public  # noqa: E402
+
+app.include_router(admin)
+app.include_router(public)

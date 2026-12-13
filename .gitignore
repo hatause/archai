@@ -20,3 +20,4 @@ apps/web/public/private/
 *.log
 .lighthouseci/
 
+dataset/candidates/*.lock
