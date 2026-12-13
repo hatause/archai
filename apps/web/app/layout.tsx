@@ -20,7 +20,12 @@ export const metadata: Metadata = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ru">
+    // Extensions can add classes to <html> before hydration. Keep child checks enabled.
+    <html lang="ru" suppressHydrationWarning>
+      <head>
+        {/* The site already has a dark palette. Preserve SVG strokes and photo colours. */}
+        <meta name="darkreader-lock" content="" />
+      </head>
       <body>
         <script
           type="application/ld+json"
