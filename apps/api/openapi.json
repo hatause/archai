@@ -764,6 +764,35 @@
         ],
         "title": "Advice"
       },
+      "Anchor": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/Annotation"
+          },
+          "support": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Support"
+          },
+          "angle": {
+            "type": "number",
+            "title": "Angle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "geometry",
+          "support",
+          "angle"
+        ],
+        "title": "Anchor"
+      },
       "Annotation": {
         "properties": {
           "type": {
@@ -812,6 +841,28 @@
           "points"
         ],
         "title": "Annotation"
+      },
+      "Binding": {
+        "properties": {
+          "issue_id": {
+            "type": "string",
+            "title": "Issue Id"
+          },
+          "anchor_id": {
+            "type": "string",
+            "title": "Anchor Id"
+          },
+          "original": {
+            "$ref": "#/components/schemas/Annotation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "issue_id",
+          "anchor_id",
+          "original"
+        ],
+        "title": "Binding"
       },
       "Body_analyze_api_v1_analyze_post": {
         "properties": {
@@ -1096,6 +1147,17 @@
       },
       "Issue": {
         "properties": {
+          "anchor_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor Id"
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -1385,6 +1447,20 @@
               }
             ],
             "title": "Quality Warning"
+          },
+          "anchors": {
+            "items": {
+              "$ref": "#/components/schemas/Anchor"
+            },
+            "type": "array",
+            "title": "Anchors"
+          },
+          "bindings": {
+            "items": {
+              "$ref": "#/components/schemas/Binding"
+            },
+            "type": "array",
+            "title": "Bindings"
           },
           "id": {
             "type": "string",

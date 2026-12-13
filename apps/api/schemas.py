@@ -43,7 +43,21 @@ class Annotation(BaseModel):
         return self
 
 
+class Anchor(BaseModel):
+    id: str
+    geometry: Annotation
+    support: Unit
+    angle: float
+
+
+class Binding(BaseModel):
+    issue_id: str
+    anchor_id: str
+    original: Annotation
+
+
 class Issue(BaseModel):
+    anchor_id: str | None = None
     id: str
     category: Category
     severity: Literal["low", "medium", "high"]
@@ -99,6 +113,8 @@ class AnalysisResult(BaseModel):
 
 
 class Result(AnalysisResult):
+    anchors: list[Anchor] = Field(default_factory=list)
+    bindings: list[Binding] = Field(default_factory=list)
     id: str
     demo: bool
     fallback: bool

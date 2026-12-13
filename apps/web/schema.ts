@@ -304,6 +304,16 @@ export interface components {
             /** Product Category */
             product_category: string;
         };
+        /** Anchor */
+        Anchor: {
+            /** Id */
+            id: string;
+            geometry: components["schemas"]["Annotation"];
+            /** Support */
+            support: number;
+            /** Angle */
+            angle: number;
+        };
         /** Annotation */
         Annotation: {
             /**
@@ -328,6 +338,14 @@ export interface components {
              * @default 0
              */
             rotation: number;
+        };
+        /** Binding */
+        Binding: {
+            /** Issue Id */
+            issue_id: string;
+            /** Anchor Id */
+            anchor_id: string;
+            original: components["schemas"]["Annotation"];
         };
         /** Body_analyze_api_v1_analyze_post */
         Body_analyze_api_v1_analyze_post: {
@@ -468,6 +486,8 @@ export interface components {
         };
         /** Issue */
         Issue: {
+            /** Anchor Id */
+            anchor_id?: string | null;
             /** Id */
             id: string;
             /**
@@ -591,6 +611,10 @@ export interface components {
             disclaimer: string;
             /** Quality Warning */
             quality_warning: string | null;
+            /** Anchors */
+            anchors?: components["schemas"]["Anchor"][];
+            /** Bindings */
+            bindings?: components["schemas"]["Binding"][];
             /** Id */
             id: string;
             /** Demo */

@@ -19,6 +19,7 @@ from core import DATA, Item, cfg, log
 from mentor import demo, rubric
 from photos import Photo, prepare
 from schemas import AnalysisResult, Kind, Lang
+from vision import Scene, detect
 
 T = TypeVar("T")
 SYSTEM = Path("prompts/analyze_system.md").read_text(encoding="utf8")
@@ -118,7 +119,12 @@ async def generate(parts: list[t.Part]) -> str:
 
 
 async def diagnose(
-    db: AsyncSession, photo: Photo, kind: Kind, lang: Lang, university: str
+    db: AsyncSession,
+    photo: Photo,
+    kind: Kind,
+    lang: Lang,
+    university: str,
+    scene: Scene | None = None,
 ) -> AnalysisResult:
     weights = rubric(kind)
     refs = await nearest(db, kind, await embed(photo), university)
@@ -142,7 +148,16 @@ async def diagnose(
                 part(im.small),
             ]
         )
-    parts.extend([t.Part.from_text(text="Фото ученика"), part(photo.small)])
+    if scene is None:
+        scene = await asyncio.to_thread(detect, photo)
+    parts.extend(
+        [
+            t.Part.from_text(
+                text="Фото ученика. Геометрические ориентиры OpenCV: " + scene.context()
+            ),
+            part(photo.small),
+        ]
+    )
     for attempt in range(2):
         raw = await generate(parts)
         try:
@@ -172,8 +187,20 @@ async def assess(
     if not cfg.demo:
         try:
             async with asyncio.timeout(105):
-                result = await diagnose(db, photo, kind, lang, university)
-                return dict(**result.model_dump(), demo=False, fallback=False)
+                try:
+                    scene = await asyncio.to_thread(detect, photo)
+                except Exception as error:
+                    log.warning("geometry_unavailable", reason=type(error).__name__)
+                    scene = Scene(0, 0, [])
+                result = await diagnose(db, photo, kind, lang, university, scene)
+                bindings = scene.bind(result)
+                return dict(
+                    **result.model_dump(),
+                    demo=False,
+                    fallback=False,
+                    anchors=[x.model_dump() for x in scene.anchors],
+                    bindings=[b.model_dump() for b in bindings],
+                )
         except Exception as e:
             log.warning(
                 "analysis_fallback", reason=type(e).__name__, status=getattr(e, "code", None)

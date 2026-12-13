@@ -17,6 +17,7 @@ from core import MEDIA as MEDIA
 from core import Analysis, Signup, cfg, log, now, sessions, uid
 from photos import LIMIT, prepare
 from schemas import Entry, History, Kind, Lang, Progress, Result
+from vision import VERSION
 
 prefix = "/api/v1"
 
@@ -125,7 +126,7 @@ async def analyze(
     limit("ip" + address(request), 30)
     limit("sid" + session_id, 10)
     photo = await asyncio.to_thread(prepare, await image.read(LIMIT + 1), image.filename or "")
-    key = f"{kind}:{photo.phash}:{photo.digest}:{lang}:{cfg.demo}:{university}"
+    key = f"{VERSION}:{kind}:{photo.phash}:{photo.digest}:{lang}:{cfg.demo}:{university}"
     async with locks[hash(session_id) % 128], work_locks[hash(key) % 128], sessions() as db:
         cached = await db.scalar(
             select(Analysis).where(Analysis.key == key).order_by(Analysis.created.desc())
