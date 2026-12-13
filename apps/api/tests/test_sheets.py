@@ -71,6 +71,13 @@ async def test_recheck(client: AsyncClient) -> None:
         await client.get(url, headers=headers)
     ).content
     assert (await post(changed, owner=other)).json()["comparison"] is None
+    photo = cv.imdecode(np.frombuffer(sheet(), np.uint8), cv.IMREAD_COLOR)
+    assert photo is not None
+    retake = cv.imencode(".jpg", photo, [cv.IMWRITE_JPEG_QUALITY, 94])[1].tobytes()
+    again = (await post(retake, parent)).json()
+    assert again["comparison"]["match"] == "recapture"
+    latest = (await client.get("me/progress", headers=headers)).json()["history"][-1]
+    assert latest["recapture"] and latest["skills"] == {}
     assert (await client.get("me/progress", headers=headers)).json()["history"][-1][
         "previous_id"
     ] == parent

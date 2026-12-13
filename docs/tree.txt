@@ -24,11 +24,13 @@ apps/api/prompts/analyze_system.md
 apps/api/pyproject.toml
 apps/api/schemas.py
 apps/api/seed.py
+apps/api/sheets.py
 apps/api/tests/conftest.py
 apps/api/tests/test_accounts.py
 apps/api/tests/test_ai.py
 apps/api/tests/test_core.py
 apps/api/tests/test_dataset.py
+apps/api/tests/test_sheets.py
 apps/api/tests/test_vision.py
 apps/api/uv.lock
 apps/api/vision.py
@@ -39,6 +41,7 @@ apps/web/app/admin/page.tsx
 apps/web/app/api.ts
 apps/web/app/bureaus/page.tsx
 apps/web/app/camera.tsx
+apps/web/app/compare.tsx
 apps/web/app/globals.css
 apps/web/app/hero.tsx
 apps/web/app/house.ts
@@ -57,6 +60,7 @@ apps/web/app/try/page.tsx
 apps/web/app/workspace.tsx
 apps/web/capture.mjs
 apps/web/e2e/account.spec.ts
+apps/web/e2e/compare.spec.ts
 apps/web/e2e/site.spec.ts
 apps/web/eslint.config.mjs
 apps/web/next.config.mjs

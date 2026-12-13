@@ -1549,6 +1549,11 @@
       },
       "History": {
         "properties": {
+          "recapture": {
+            "type": "boolean",
+            "title": "Recapture",
+            "default": false
+          },
           "previous_id": {
             "anyOf": [
               {

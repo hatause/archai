@@ -660,6 +660,11 @@ export interface components {
         };
         /** History */
         History: {
+            /**
+             * Recapture
+             * @default false
+             */
+            recapture: boolean;
             /** Previous Id */
             previous_id?: string | null;
             /** Id */

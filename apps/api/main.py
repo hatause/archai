@@ -161,7 +161,7 @@ async def analyze(
     except Exception as exc:
         log.warning("sheet_error", reason=type(exc).__name__)
         alignment = "unchanged"
-    key = f"{VERSION}-sheet1:{kind}:{photo.phash}:{source_digest}:{lang}:{cfg.demo}:{alignment}:{university}"
+    key = f"{VERSION}-sheet2:{kind}:{photo.phash}:{source_digest}:{lang}:{cfg.demo}:{alignment}:{university}"
     async with locks[hash(session_id) % 128], work_locks[hash(key) % 128], sessions() as db:
         # Keep links to earlier reviews strictly owner-scoped even on a global cache hit.
         query = select(Analysis).where(Analysis.key == key).order_by(Analysis.created.desc())
@@ -315,12 +315,16 @@ async def progress(sid: Session, request: Request) -> Progress:
             )
         ).all()
         history = []
+        exercises = []
         for a in rows:
             r = result(a)
             skills: dict[str, int] = {
                 m.criterion: round(100 * m.points / m.maximum) for m in r.score_breakdown
             }
-            if r.quality_warning and r.overall_score == 0:
+            retake = bool(a.result.get("recapture"))
+            if not retake:
+                exercises = r.exercises
+            if retake or (r.quality_warning and r.overall_score == 0):
                 skills = {}
             elif a.kind == "axonometry":
                 skills["axonometry"] = r.overall_score
@@ -329,13 +333,14 @@ async def progress(sid: Session, request: Request) -> Progress:
                     id=a.id,
                     kind=r.kind,
                     previous_id=a.result.get("parent") or None,
+                    recapture=retake,
                     date=a.created.isoformat() + "Z",
                     score=r.overall_score,
                     skills=skills,
                     demo=r.demo,
                 )
             )
-        return Progress(history=history, exercises=result(rows[-1]).exercises if rows else [])
+        return Progress(history=history, exercises=exercises)
 
 
 from dataset import admin, public  # noqa: E402

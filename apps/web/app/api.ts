@@ -34,6 +34,22 @@ export const resultSchema = z
     kind: z.string(),
     saved: z.boolean(),
     image_url: z.string().nullable(),
+    alignment: z.enum(["perspective", "rotation", "unchanged", "off"]),
+    comparison: z
+      .object({
+        previous_id: z.string(),
+        match: z.enum(["registered", "unverified", "recapture"]),
+        findings: z
+          .array(
+            z.object({
+              issue_id: z.string(),
+              status: z.enum(["improved", "persists", "unclear"]),
+              evidence: z.string(),
+            }),
+          )
+          .optional(),
+      })
+      .nullish(),
     demo: z.boolean(),
     fallback: z.boolean(),
     anchors: z

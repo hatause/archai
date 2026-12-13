@@ -110,7 +110,7 @@ skills|Динамика навыков|Дағдылар өзгерісі|Skills 
 noScore|Мало данных|Дерек жеткіліксіз|Insufficient data
 groupExample|Пример расчёта для 10 работ. С разметкой проверка занимает 40 минут вместо 100.|10 жұмысқа арналған мысал. Белгілермен тексеру 100 минуттың орнына 40 минут алады.|Illustration for 10 submissions. With annotations, review takes 40 minutes instead of 100.
 privacy1|Фото и разметка|Фото және белгілер|Photos and annotations
-privacy2|Мы исправляем ориентацию, удаляем EXIF и храним полноразмерное фото на сервере 24 часа. Сохранённые вручную фото остаются до запроса на удаление. Без сохранения файл удаляется при ближайшей очистке после истечения срока.|Бағдарды түзетіп, EXIF деректерін өшіреміз. Фото серверде 24 сағат сақталады. Өзің сақтаған фото жоюды сұрағанша қалады. Басқа файлдар мерзімі біткен соң келесі тазалау кезінде жойылады.|We correct orientation, strip EXIF and keep the full-size photo on the server for 24 hours. Saved photos remain until you request deletion. Other files are deleted at the next cleanup after expiry.
+privacy2|При повторной проверке можем отправить в Gemini оба снимка и прежние замечания. Выровненная копия хранится столько же, сколько оригинал. Мы исправляем ориентацию, удаляем EXIF и храним полноразмерное фото на сервере 24 часа. Сохранённые вручную фото остаются до запроса на удаление. Без сохранения файл удаляется при ближайшей очистке после истечения срока.|Қайта тексергенде екі фото мен алдыңғы ескертулер Gemini жүйесіне жіберілуі мүмкін. Түзетілген көшірме түпнұсқамен бірдей мерзімге сақталады. Бағдарды түзетіп, EXIF деректерін өшіреміз. Фото серверде 24 сағат сақталады. Өзің сақтаған фото жоюды сұрағанша қалады. Басқа файлдар мерзімі біткен соң келесі тазалау кезінде жойылады.|A repeat review may send both photos and prior feedback to Gemini. The aligned copy shares the original retention period. We correct orientation, strip EXIF and keep the full-size photo on the server for 24 hours. Saved photos remain until you request deletion. Other files are deleted at the next cleanup after expiry.
 privacy3|В рабочем режиме уменьшенное фото отправляется в Google Gemini для поиска сходства и анализа вместе с рубрикой и эталонами. Действуют условия Google. Не загружай лица и персональные данные. В демо без ключа фото остаётся на сервере проекта.|Жұмыс режимінде кішірейтілген фото үлгілермен және өлшемдермен бірге Google Gemini жүйесіне салыстыру мен талдау үшін жіберіледі. Google шарттары қолданылады. Бет-жүз бен жеке деректерді жүктеме. Кілтсіз демода фото жоба серверінде қалады.|In live mode the resized photo goes to Google Gemini for matching and assessment with the rubric and references. Google’s terms apply. Avoid faces and personal details. In offline demo mode the photo stays on our server.
 privacy4|Случайный идентификатор и язык хранятся в браузере. Баллы, текст, хэш и история хранятся на сервере до удаления по запросу. Email и роль используются для раннего доступа. Загрузки не публикуются автоматически.|Кездейсоқ идентификатор мен тіл браузерде сақталады. Ұпай, мәтін, хэш пен тарих серверде жоюды сұрағанша сақталады. Email мен рөл ерте қолжетімділік үшін қажет. Жұмыстар автоматты түрде жарияланбайды.|A random ID and language are saved in your browser. Scores, text, hash and history remain on the server until deletion is requested. Email and role are used for early access. Uploads are never published automatically.
 moderation|Модерация|Модерация|Moderation
@@ -160,6 +160,33 @@ pilotCaveat|Учебные баллы ИИ. Для оценки эффекта �
 privacy5|Для аккаунта храним почту, роль, хэш пароля и историю. Сессия действует 14 дней. При добровольном вступлении в группу преподаватель видит код участника, число работ и два балла по выбранной дисциплине. Выход прекращает передачу этих данных.|Аккаунт үшін пошта, рөл, құпиясөз хэші және тарих сақталады. Сессия 14 күнге созылады. Топқа өз еркіңмен қосылсаң, оқытушы кодты, жұмыс санын және бір пән бойынша екі ұпайды көреді. Топтан шыққанда деректерді бөлісу тоқтайды.|Accounts store email, role, a password hash and history. Sessions last 14 days. If you opt into a group, its teacher can see a participant code, count and two scores for that subject. Leaving ends sharing.
 layer|Разметка|Белгілер|Annotations
 raw|Исходные метки ИИ|ЖИ бастапқы белгілері|Original AI marks
+autoAlign|Выровнять лист автоматически|Парақты автоматты түрде түзеу|Straighten the sheet automatically
+alignHint|Если границы видны плохо, сохраним весь кадр.|Шеттері анық көрінбесе, кадрды толық сақтаймыз.|If the edges are unclear, we keep the full frame.
+sheet_rotation|Убран наклон. Для коррекции перспективы нужны все четыре края листа.|Көлбеу түзетілді. Перспективаны түзету үшін парақтың төрт шеті де көрінуі керек.|Tilt corrected. All four edges are needed to correct perspective.
+sheet_perspective|Перспектива листа выровнена. Проверь края по оригиналу.|Парақтың перспективасы түзетілді. Шеттерін түпнұсқамен салыстыр.|Sheet perspective corrected. Check the edges against the original.
+sheet_unchanged|Оставили исходный кадр. Для выравнивания сними лист целиком на контрастном фоне.|Бастапқы кадр сақталды. Түзету үшін парақты қарама-қарсы түсті фонда толық түсір.|Original frame kept. For alignment, include the entire sheet against a contrasting background.
+original|Исходный снимок|Бастапқы фото|Original photo
+compare|До и после|Бұрын және кейін|Before and after
+recheck|Проверить исправления|Түзетулерді тексеру|Review changes
+compareNow|Проверить и сравнить|Тексеру және салыстыру|Review and compare
+recheckHelp|Загрузи новый снимок той же работы. Если фото удастся совместить, ИИ сможет сверить прежние замечания. Оба снимка могут быть отправлены в Gemini. Повторная проверка входит в недельный лимит.|Сол жұмыстың жаңа фотосын жүкте. Суреттерді беттестіру мүмкін болса, ЖИ бұрынғы ескертулерді тексере алады. Екі фото да Gemini жүйесіне жіберілуі мүмкін. Қайта тексеру апталық шекке кіреді.|Upload a new photo of the same work. If the images align, AI can revisit earlier feedback. Both photos may be sent to Gemini. A new review counts towards the weekly limit.
+sameImage|Это тот же файл. Сфотографируй работу после правок.|Бұл сол файл. Түзетілген жұмысты қайта түсір.|Identical file. Take a new photo after your changes.
+openBefore|К первому разбору|Алғашқы талдауға оралу|Open previous review
+swipe|Совместить снимки|Фотоларды беттестіру|Overlay photos
+side|Рядом|Қатар қою|Side by side
+criterionLabel|Критерий|Өлшем|Criterion
+registered|Кадры совмещены по общим деталям. Сдвигай разделитель, чтобы проверить правки.|Ортақ бөліктер бойынша фотолар беттестірілді. Түзетулерді көру үшін бөлгішті жылжыт.|Photos aligned using shared details. Drag the divider to inspect changes.
+unverified|Общих деталей мало. Сравни фото вручную, чтобы не спутать разные работы.|Ортақ бөліктер аз. Жұмыстарды шатастырмау үшін фотоларды өзің салыстыр.|Too few matching details. Check the two photos manually.
+conflict|ИИ отметил улучшение по прежним замечаниям, но общий балл снизился. Проверь новые замечания и попроси преподавателя сверить оба разбора.|ЖИ алдыңғы ескертулер бойынша жақсаруды байқады, бірақ жалпы ұпай төмендеді. Жаңа ескертулерді тексеріп, екі талдауды да оқытушыға көрсет.|AI saw improvement on prior issues, yet the overall score fell. Check new issues and ask your teacher to review both assessments.
+reshootLabel|Пересъёмка|Қайта түсіру|Retake
+recapture|Снимки почти одинаковые. Изменение ракурса не засчитываем как прогресс.|Фотолар өте ұқсас. Ракурстың өзгеруі ілгерілеу болып саналмайды.|The photos look nearly identical. A change of angle does not count as progress.
+priorIssues|Замечания к первой версии|Алғашқы нұсқаға ескертулер|Previous feedback
+changeNotice|Разница учебных оценок. Свет и ракурс могут повлиять на балл.|Оқу бағаларының айырмасы. Жарық пен ракурс ұпайға әсер етуі мүмкін.|Difference in practice scores. Lighting and angle can affect the result.
+noDelta|Условия оценки отличаются. Баллы напрямую не сравниваем.|Бағалау шарттары әртүрлі. Ұпайлар тікелей салыстырылмайды.|Review conditions differ. Scores are not directly comparable.
+improved|Есть улучшение|Жақсарған|Improved
+persists|Осталось исправить|Әлі түзету қажет|Still visible
+unclear|Трудно оценить|Бағалау қиын|Unclear
+checkByHand|Сверь вручную|Өзің тексер|Check manually
 plain|Только фото|Тек фото|Photo only
 contours|Контуры|Контурлар|Contours
 matched|По контуру|Контур бойынша|On contour

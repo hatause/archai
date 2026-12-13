@@ -147,6 +147,7 @@ class Entry(BaseModel):
 
 
 class History(BaseModel):
+    recapture: bool = False
     previous_id: str | None = None
     id: str
     kind: Kind

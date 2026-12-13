@@ -62,6 +62,13 @@ def boundaries(gray: Image) -> dict[str, Edge]:
         inside, outside = brightness(0.014), brightness(-0.012)
         if np.mean((inside > 95) & (outside < 120) & (inside - outside > 48)) < 0.68:
             continue
+        # A narrow, perfectly flat band along the sensor edge is often padding
+        # from a scanner or resampling, not the edge of the paper.
+        if (
+            min(position, 1 - position) < 0.045
+            and np.percentile(abs(outside - np.median(outside)), 85) < 3
+        ):
+            continue
         tilt = (math.degrees(math.atan2(v[1], v[0])) + 45) % 90 - 45
         if abs(tilt) > 33:
             continue
@@ -123,7 +130,17 @@ def correct(photo: Photo, enabled: bool = True) -> tuple[Photo, Alignment]:
         if len(ranked) < 2 or ranked[0].span < 0.43:
             return photo, "unchanged"
         tilt = ranked[0].tilt
-        if abs(tilt) < 1.5 or not any(abs(e.tilt - tilt) < 6 for e in ranked[1:]):
+        # Opposite borders can converge under strong camera perspective.
+        parallel = any(
+            a in edges
+            and b in edges
+            and (ranked[0] is edges[a] or ranked[0] is edges[b])
+            and min(edges[a].span, edges[b].span) > 0.30
+            and edges[a].tilt * edges[b].tilt > 0
+            and abs(edges[a].tilt - edges[b].tilt) < 13
+            for a, b in [("top", "bottom"), ("left", "right")]
+        )
+        if abs(tilt) < 1.5 or not (parallel or any(abs(e.tilt - tilt) < 6 for e in ranked[1:])):
             return photo, "unchanged"
         rot = np.asarray(cv.getRotationMatrix2D((w / 2, h / 2), tilt, 1.0), dtype=float)
         width, height = abs(rot[:, :2]) @ np.array([w, h])

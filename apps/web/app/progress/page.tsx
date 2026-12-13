@@ -11,7 +11,7 @@ export default function Progress() {
     queryKey: ["progress"],
     queryFn: getProgress,
   });
-  const history = data?.history || [];
+  const history = data?.history.filter((item) => !item.recapture) || [];
   const values = axes.map(
     (k) => history.findLast((h) => h.skills[k] != null)?.skills[k] || 0,
   );

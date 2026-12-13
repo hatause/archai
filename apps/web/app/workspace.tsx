@@ -14,6 +14,7 @@ import {
   resultSchema,
   getProgress,
 } from "./api";
+import { Comparison, usePhoto } from "./compare";
 import { kinds } from "./hero";
 import type { Locale } from "./messages";
 
@@ -22,25 +23,15 @@ function Overlay({ result: r }: { result: R }) {
   const t = useTranslations(),
     [focus, select] = useState(-1),
     [size, resize] = useState([1, 1]);
-  const { data: url, isPending } = useQuery({
-    queryKey: ["photo", r.id],
-    enabled: !!r.image_url,
-    gcTime: 0,
-    queryFn: async () => {
-      const response = await fetch(r.image_url!, { headers: headers() });
-      if (!response.ok) throw Error();
-      return URL.createObjectURL(await response.blob());
-    },
-  });
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url);
-    },
-    [url],
+  const [mode, view] = useState("layer");
+  const adjusted = r.alignment === "perspective" || r.alignment === "rotation";
+  const { url, isPending } = usePhoto(
+    r.image_url && mode === "original"
+      ? r.image_url + "?view=original"
+      : r.image_url,
   );
   const [w, h] = size;
-  const [mode, view] = useState("layer"),
-    [measured, setMeasured] = useState<string[]>([]);
+  const [measured, setMeasured] = useState<string[]>([]);
   const anchors = r.anchors ?? [];
   const pair = measured
     .map((id) => anchors.find((a) => a.id === id)!)
@@ -60,17 +51,21 @@ function Overlay({ result: r }: { result: R }) {
           : [id],
     );
   }
-  const hasVision = !r.demo && anchors.length > 0 && !!url;
+  const hasVision = !r.demo && anchors.length > 0 && !!r.image_url;
   return (
     <div>
-      {hasVision && (
+      {r.alignment !== "off" && (
+        <small className="sheet-status">{t("sheet_" + r.alignment)}</small>
+      )}
+      {(hasVision || adjusted) && (
         <>
           <div className="options mb-3">
             {[
               "layer",
-              "contours",
+              ...(hasVision ? ["contours"] : []),
               ...(r.bindings?.length ? ["raw"] : []),
               "plain",
+              ...(adjusted ? ["original"] : []),
             ].map((k) => (
               <button
                 key={k}
@@ -87,7 +82,7 @@ function Overlay({ result: r }: { result: R }) {
           <small className="mb-3">
             {mode === "contours"
               ? t("cvHelp")
-              : mode === "layer"
+              : mode === "layer" && hasVision
                 ? t("cvHint")
                 : null}
           </small>
@@ -290,7 +285,17 @@ function Overlay({ result: r }: { result: R }) {
     </div>
   );
 }
-function Report({ r, reset }: { r: R; reset: () => void }) {
+function Report({
+  r,
+  reset,
+  recheck,
+  open,
+}: {
+  r: R;
+  reset: () => void;
+  recheck: () => void;
+  open: (id: string) => void;
+}) {
   const t = useTranslations();
   const save = useMutation({
     mutationFn: async () =>
@@ -306,10 +311,17 @@ function Report({ r, reset }: { r: R; reset: () => void }) {
     <>
       <div className="row">
         <h3>{t(r.kind)}</h3>
-        <button className="btn small" onClick={reset}>
-          <Plus size={18} />
-          {t("retry")}
-        </button>
+        <div className="review-actions">
+          {r.image_url && (
+            <button className="btn primary small" onClick={recheck}>
+              {t("recheck")} <ArrowUpRight size={18} />
+            </button>
+          )}
+          <button className="btn small" onClick={reset}>
+            <Plus size={18} />
+            {t("retry")}
+          </button>
+        </div>
       </div>
       {r.demo && (
         <div className="notice">
@@ -328,11 +340,14 @@ function Report({ r, reset }: { r: R; reset: () => void }) {
           {r.quality_warning}
         </div>
       )}
+      {r.comparison && <Comparison r={r} open={open} />}
       <div className="pair align">
         <Overlay result={r} />
         <div className="panel feedback">
           <h2>
-            {r.quality_warning && !r.overall_score ? (
+            {r.comparison?.match === "recapture" ? (
+              <span className="text-xl">{t("reshootLabel")}</span>
+            ) : r.quality_warning && !r.overall_score ? (
               t("noScore")
             ) : (
               <>
@@ -343,6 +358,11 @@ function Report({ r, reset }: { r: R; reset: () => void }) {
           </h2>
           <details>
             <summary>{t("details")}</summary>
+            {r.comparison?.match === "recapture" && (
+              <small>
+                {t("recapture")} · {r.overall_score}/100
+              </small>
+            )}
             {r.score_breakdown.map((m) => (
               <div className="row" key={m.criterion}>
                 {t(m.criterion)}
@@ -416,6 +436,8 @@ export default function Workspace({ compact = false }: { compact?: boolean }) {
     [kind, choose] = useState<Kind>("academic_drawing"),
     [university, uni] = useState(""),
     [selected, show] = useState<R>(),
+    [align, setAlign] = useState(true),
+    [previous, setPrevious] = useState<R>(),
     [preview, setPreview] = useState("");
   const mode = useQuery({
     queryKey: ["mode"],
@@ -451,6 +473,8 @@ export default function Workspace({ compact = false }: { compact?: boolean }) {
         body: {
           kind,
           image: file.name,
+          previous_id: previous?.id ?? "",
+          auto_align: align,
           session_id: session(),
           lang: locale,
           university,
@@ -458,22 +482,27 @@ export default function Workspace({ compact = false }: { compact?: boolean }) {
         bodySerializer: (body) => {
           const form = new FormData();
           for (const [key, value] of Object.entries(body))
-            form.append(key, key === "image" ? file : value);
+            form.append(key, key === "image" ? file : String(value));
           return form;
         },
       });
       if (!response.ok)
         throw Error(
-          response.status === 429
-            ? "limit"
-            : response.status < 500
-              ? "invalid"
-              : "failure",
+          response.status === 409
+            ? "sameImage"
+            : response.status === 410
+              ? "expired"
+              : response.status === 429
+                ? "limit"
+                : response.status < 500
+                  ? "invalid"
+                  : "failure",
         );
       resultSchema.parse(data);
       return data!;
     },
     onSuccess: (data) => {
+      setPrevious(undefined);
       show(data);
       q.invalidateQueries({ queryKey: ["progress"] });
     },
@@ -499,6 +528,15 @@ export default function Workspace({ compact = false }: { compact?: boolean }) {
         <Report
           key={selected.id}
           r={selected}
+          open={(id) => review.mutate(id)}
+          recheck={() => {
+            setPrevious(selected);
+            choose(selected.kind);
+            setAlign(selected.alignment !== "off");
+            pick(undefined);
+            show(undefined);
+            review.reset();
+          }}
           reset={() => {
             show(undefined);
             pick(undefined);
@@ -537,9 +575,26 @@ export default function Workspace({ compact = false }: { compact?: boolean }) {
           </label>
           <div className="fields">
             {mode.data && <span className="tag">{t("demo")}</span>}
+            {previous && (
+              <div className="recheck-hint">
+                <h3>{t("recheck")}</h3>
+                <p>{t("recheckHelp")}</p>
+                <button
+                  className="btn small"
+                  onClick={() => {
+                    show(previous);
+                    setPrevious(undefined);
+                    review.reset();
+                  }}
+                >
+                  {t("openBefore")}
+                </button>
+              </div>
+            )}
             <label>
               {t("kind")}
               <select
+                disabled={!!previous}
                 value={kind}
                 onChange={(e) => choose(e.target.value as Kind)}
               >
@@ -550,31 +605,48 @@ export default function Workspace({ compact = false }: { compact?: boolean }) {
                 ))}
               </select>
             </label>
-            <input
-              placeholder={t("uni")}
-              aria-label={t("uni")}
-              maxLength={100}
-              value={university}
-              onChange={(e) => uni(e.target.value)}
-            />
-            <div>
-              {t("or")}
-              <div className="samples">
-                {[0, 1, 2].map((i) => (
-                  <button
-                    key={i}
-                    aria-label={t("example") + " " + (i + 1)}
-                    disabled={example.isPending}
-                    onClick={() => example.mutate(i)}
-                  >
-                    <img
-                      src={imageUrl("study-" + i + "-80")}
-                      alt={t(kinds[i])}
-                    />
-                  </button>
-                ))}
-              </div>
-            </div>
+            {kind !== "model_photo" && (
+              <label className="align-switch">
+                <input
+                  type="checkbox"
+                  checked={align}
+                  onChange={(e) => setAlign(e.target.checked)}
+                />
+                <span>
+                  {t("autoAlign")}
+                  <small>{t("alignHint")}</small>
+                </span>
+              </label>
+            )}
+            {!previous && (
+              <>
+                <input
+                  placeholder={t("uni")}
+                  aria-label={t("uni")}
+                  maxLength={100}
+                  value={university}
+                  onChange={(e) => uni(e.target.value)}
+                />
+                <div>
+                  {t("or")}
+                  <div className="samples">
+                    {[0, 1, 2].map((i) => (
+                      <button
+                        key={i}
+                        aria-label={t("example") + " " + (i + 1)}
+                        disabled={example.isPending}
+                        onClick={() => example.mutate(i)}
+                      >
+                        <img
+                          src={imageUrl("study-" + i + "-80")}
+                          alt={t(kinds[i])}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
             <button
               className="btn primary"
               disabled={!file || review.isPending || example.isPending}
@@ -587,7 +659,8 @@ export default function Workspace({ compact = false }: { compact?: boolean }) {
                 </>
               ) : (
                 <>
-                  {t("check")} <ArrowUpRight size={20} />
+                  {t(previous ? "compareNow" : "check")}{" "}
+                  <ArrowUpRight size={20} />
                 </>
               )}
             </button>
@@ -600,7 +673,9 @@ export default function Workspace({ compact = false }: { compact?: boolean }) {
       {(review.isError || example.isError || history.isError) && (
         <div className="notice" role="alert">
           {t(
-            ["limit", "invalid"].includes(review.error?.message || "")
+            ["limit", "invalid", "sameImage", "expired"].includes(
+              review.error?.message || "",
+            )
               ? review.error!.message
               : "failure",
           )}
@@ -626,9 +701,12 @@ export default function Workspace({ compact = false }: { compact?: boolean }) {
                   window.scrollTo(0, 0);
                 }}
               >
-                {t(h.kind)} {h.demo && <small>{t("demo")}</small>}
+                <div>
+                  {t(h.kind)} {h.previous_id && <small>{t("compare")}</small>}
+                </div>{" "}
+                {h.demo && <small>{t("demo")}</small>}
                 <span>{new Date(h.date).toLocaleDateString(locale)}</span>
-                {h.score}/100
+                {h.recapture ? t("reshootLabel") : h.score + "/100"}
               </button>
             ))}
         </div>
