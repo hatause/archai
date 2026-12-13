@@ -1,0 +1,18 @@
+[project]
+name = "archmentor"
+version = "0.1.0"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+"fastapi","uvicorn[standard]","pydantic[email]>=2","pydantic-settings","google-genai","sqlalchemy[asyncio]>=2","alembic","aiosqlite","asyncpg","pgvector","numpy","pillow","pillow-heif","imagehash","python-multipart","structlog","pyyaml","httpx","filelock"
+]
+[dependency-groups]
+dev = ["pytest","pytest-asyncio","ruff","mypy","types-pyyaml"]
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["."]
+[tool.mypy]
+strict = true
+ignore_missing_imports = true
+[tool.ruff]
+line-length = 100
+

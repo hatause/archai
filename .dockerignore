@@ -1,0 +1,15 @@
+**
+!apps/
+!apps/api/
+!apps/web/
+!apps/api/**
+!apps/web/**
+**/.venv
+**/*.db*
+**/node_modules
+**/.next
+**/.env*
+**/.mypy_cache
+**/runtime
+**/__pycache__
+**/test-results

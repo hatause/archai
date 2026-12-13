@@ -1,0 +1,19 @@
+name: Check
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix apps/web
+      - run: make lint test build
+      - run: git diff --exit-code apps/api/openapi.json apps/web/schema.ts
+      - run: cd apps/web && npx playwright install --with-deps chromium && npm run e2e
+        env:
+          MOCK_AI: true

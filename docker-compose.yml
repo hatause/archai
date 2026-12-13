@@ -1,0 +1,31 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localdev}
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres"]
+      interval: 4s
+      retries: 15
+  api:
+    build: {context: ., dockerfile: apps/api/Dockerfile}
+    depends_on:
+      postgres: {condition: service_healthy}
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-localdev}@postgres/postgres
+    volumes: ["./dataset:/project/dataset","uploads:/project/apps/api/runtime"]
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        SITE_URL: ${SITE_URL:-http://localhost:3000}
+    depends_on: [api]
+    ports: ["3000:3000"]
+volumes:
+  pg:
+  uploads:
