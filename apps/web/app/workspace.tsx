@@ -1,3 +1,84 @@
+'use client'
+import {useState,useEffect} from 'react'
+import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query'
+import {useLocale,useTranslations} from 'next-intl'
+import {Upload,ArrowUpRight,Plus,LoaderCircle,Check} from 'lucide-react'
 import Link from 'next/link'
-import {useTranslations} from 'next-intl'
-export default function Workspace({compact}:{compact?:boolean}){const t=useTranslations();return <Link href="/try" className="btn primary" data-compact={compact}>{t('check')}</Link>}
+import {api,session,headers,imageUrl,Kind,Types,resultSchema,getProgress} from './api'
+import {kinds} from './hero'
+import type {Locale} from './messages'
+
+type R=Types['Result']
+function Overlay({result:r}:{result:R}){
+ const t=useTranslations(),[focus,select]=useState(-1),[size,resize]=useState([1,1])
+ const {data:url,isPending}=useQuery({queryKey:['photo',r.id],enabled:!!r.image_url,gcTime:0,queryFn:async()=>{
+ const response=await fetch(r.image_url!,{headers:headers()})
+ if(!response.ok)throw Error()
+ return URL.createObjectURL(await response.blob())
+ }})
+ useEffect(()=>()=>{if(url)URL.revokeObjectURL(url)},[url])
+ const [w,h]=size
+ return <div><div className="board">{url?<div className="paper"><img src={url} alt={t(r.kind)} onLoad={e=>resize([e.currentTarget.naturalWidth,e.currentTarget.naturalHeight])}/>
+ {size[0]>1&&r.issues.map((issue,i)=>{
+ const a=issue.annotation,[first,last]=a.points,x=first.x*w,y=first.y*h
+ const shape= a.type==='ellipse'?<ellipse cx={x} cy={y} rx={a.rx*w} ry={a.ry*h} transform={'rotate('+a.rotation+' '+x+' '+y+')'}/>:a.type==='box'?<rect x={Math.min(x,last.x*w)} y={Math.min(y,last.y*h)} width={Math.abs(x-last.x*w)} height={Math.abs(y-last.y*h)}/>:a.type==='point'?<circle cx={x} cy={y} r={w*.05}/>:<polyline points={a.points.map(p=>[p.x*w,p.y*h].join(',')).join(' ')}/>
+ return <div key={issue.id} className={'mark '+(focus===i?'chosen':'')} style={{animationDelay:i*.26+'s'}}><svg viewBox={'0 0 '+w+' '+h} aria-hidden>{shape}</svg>
+ <button type="button" title={issue.title} style={{left:first.x*100+'%',top:first.y*100+'%'}} aria-label={issue.title} onMouseEnter={()=>select(i)} onFocus={()=>select(i)} onClick={()=>select(i)}>{i+1}</button></div>
+ })}
+ {focus>=0&&<span className="tip">{r.issues[focus].title}</span>}</div>:<p>{isPending&&r.image_url?'…':t('expired')}</p>}</div>
+ {r.issues.map((a,i)=><button key={a.id} className={'issue '+(focus===i?'chosen':'')} onFocus={()=>select(i)} onMouseEnter={()=>select(i)} onClick={()=>select(i)}><em>0{i+1}</em><span>{a.title}<small>{a.explanation}</small></span></button>)}</div>
+}
+function Report({r,reset}:{r:R,reset:()=>void}){
+ const t=useTranslations()
+ const save=useMutation({mutationFn:async()=>resultSchema.parse((await api.POST('/api/v1/analyses/{id}/save',{params:{header:headers(),path:{id:r.id}}})).data)})
+ return <><div className="row"><h3>{t(r.kind)}</h3><button className="btn small" onClick={reset}><Plus size={18}/>{t('retry')}</button></div>
+ {r.demo&&<div className="notice">{t('demo')} · {t(r.fallback?'unavailable':'mock')}</div>}
+ {r.quality_warning&&<div role="status" className="notice">{r.quality_warning}</div>}
+ <div className="pair align"><Overlay result={r}/><div className="panel feedback">
+ <h2>{r.quality_warning&&!r.overall_score?t('noScore'):<>{r.overall_score}<em> / 100</em></>}</h2>
+ <details><summary>{t('details')}</summary>{r.score_breakdown.map(m=><div className="row" key={m.criterion}>{t(m.criterion)}<b>{m.points} / {m.maximum}</b></div>)}</details>
+ {r.fix_plan.length>0&&<h3>{t("fix")}</h3>}
+ {r.fix_plan.map(s=><div key={s.order}><em>{s.order}.</em> {s.action}<small>{s.tool}</small></div>)}
+ <h3>{t("exercise")}</h3>
+ {r.exercises.map((e,i)=><div key={i}>{e.task} <em>{e.minutes} {t('minute')}</em></div>)}
+ {r.tool_advice.map((a,i)=><p key={i}>{a.advice}</p>)}
+ {!!r.references_used.length&&<details><summary>{t('used')}</summary>{r.references_used.map(id=><a className="block" key={id} href={imageUrl(id)} target="_blank" rel="noreferrer">{id} ↗</a>)}</details>}
+ <small>{r.disclaimer}</small>
+ {r.image_url&&<button className="btn" disabled={save.isPending||save.isSuccess||r.saved} onClick={()=>save.mutate()}>{t(save.isSuccess||r.saved?'saved':'save')}</button>}{save.isError&&<p role="alert">{t('failure')}</p>}</div></div></>
+}
+export default function Workspace({compact=false}:{compact?:boolean}){
+ const t=useTranslations(),locale=useLocale() as Locale,q=useQueryClient()
+ const [file,pick]=useState<File>(),[kind,choose]=useState<Kind>('academic_drawing'),[university,uni]=useState(''),[selected,show]=useState<R>(),[preview,setPreview]=useState('')
+ const mode=useQuery({queryKey:['mode'],queryFn:async()=> (await api.GET('/api/v1/health')).data?.demo??true})
+ const history=useQuery({queryKey:['progress'],queryFn:getProgress,enabled:!compact})
+ useEffect(()=>{const k=new URL(location.href).searchParams.get('kind');if(!compact&&kinds.includes(k as Kind))queueMicrotask(()=>choose(k as Kind))},[compact])
+ useEffect(()=>{if(!file)return;const src=URL.createObjectURL(file);queueMicrotask(()=>setPreview(src));return()=>URL.revokeObjectURL(src)},[file])
+ const review=useMutation({mutationFn:async(id?:string)=>{
+ if(id){const {data}=await api.GET('/api/v1/analyses/{id}',{params:{path:{id},header:headers()}})
+ resultSchema.parse(data);return data!}
+ if(!file||file.size>10485760)throw Error('invalid')
+ const {data,response}=await api.POST('/api/v1/analyze',{body:{kind,image:file.name,session_id:session(),lang:locale,university},bodySerializer:body=>{const form=new FormData();for(const [key,value] of Object.entries(body))form.append(key,key==='image'?file:value);return form}})
+ if(!response.ok)throw Error(response.status===429?'limit':response.status<500?'invalid':'failure')
+ resultSchema.parse(data);return data!
+ },onSuccess:data=>{show(data);q.invalidateQueries({queryKey:['progress']})}})
+ const example=useMutation({mutationFn:async(i:number)=>{
+ const id='study-'+i+'-80',res=await fetch(imageUrl(id))
+ if(!res.ok)throw Error()
+ return {file:new File([await res.blob()],id+'.jpg',{type:'image/jpeg'}),kind:kinds[i]}
+ },onSuccess:({file,kind})=>{pick(file);choose(kind)}})
+ return <div className="workspace">
+ {selected?<Report key={selected.id} r={selected} reset={()=>{show(undefined);pick(undefined);review.reset()}}/>:<div className="pair panel upload"><label className="drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();pick(e.dataTransfer.files[0])}}>
+ <input type="file" aria-label={t('choose')} accept=".jpg,.jpeg,.webp,.png,.heic,.heif" onChange={e=>pick(e.target.files?.[0])}/>
+ {file&&preview&&!/\.hei[cf]$/i.test(file.name)?<img src={preview} alt={file.name}/>:<><Upload size={36}/><h3>{t('drop')}</h3><p>{t('formats')}</p></>}
+ <span className="btn">{file?<Check size={18}/>:null}{file?file.name:t('choose')}</span></label>
+ <div className="fields">{mode.data&&<span className="tag">{t('demo')}</span>}
+ <label>{t("kind")}<select value={kind} onChange={e=>choose(e.target.value as Kind)}>{kinds.map(k=><option key={k} value={k}>{t(k)}</option>)}</select></label>
+ <input placeholder={t("uni")} aria-label={t('uni')} maxLength={100} value={university} onChange={e=>uni(e.target.value)}/>
+ <div>{t('or')}<div className="samples">{[0,1,2].map(i=><button key={i} aria-label={t('example')+' '+(i+1)} disabled={example.isPending} onClick={()=>example.mutate(i)}><img src={imageUrl('study-'+i+'-80')} alt={t(kinds[i])}/></button>)}</div></div>
+ <button className="btn primary" disabled={!file||review.isPending||example.isPending} onClick={()=>review.mutate(undefined)}>{review.isPending?<><LoaderCircle className="animate-spin"/>{t("pending")}</>:<>{t("check")} <ArrowUpRight size={20}/></>}</button>
+ <Link href="/privacy"><small>{t("uploadNotice")}</small></Link></div></div>}
+ {(review.isError||example.isError||history.isError)&&<div className="notice" role="alert">{t(['limit','invalid'].includes(review.error?.message||'')?review.error!.message:'failure')}</div>}
+ {!compact&&<div className="history"><div className="row"><h3>{t('history')}</h3><Link href="/progress">{t('progress')} ↗</Link></div>
+ {history.data?.history.length===0&&<p>{t("empty")}</p>}{history.data?.history.slice().reverse().map(h=><button className="price" key={h.id} disabled={review.isPending} onClick={()=>{review.mutate(h.id);window.scrollTo(0,0)}}>{t(h.kind)} {h.demo&&<small>{t('demo')}</small>}<span>{new Date(h.date).toLocaleDateString(locale)}</span>{h.score}/100</button>)}</div>}
+ </div>
+}

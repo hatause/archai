@@ -3,7 +3,7 @@ import {useTranslations} from 'next-intl'
 export const axes=['perspective','tone','ellipses','axonometry','section_drawing','composition']
 export function Radar({values}:{values:number[]}){
  const t=useTranslations()
- const points=(v:number,i:number)=>[240+Math.sin(i*Math.PI/3)*v,180-Math.cos(i*Math.PI/3)*v]
+ const points=(v:number,i:number)=>[240+Math.sin(i*Math.PI/3)*v,180-Math.cos(i*Math.PI/3)*v].map(n=>Math.round(n*100)/100)
  const shape=(values:number[])=>values.map((v,i)=>points(v,i).join(',')).join(' ')
  return <svg className="radar" viewBox="0 0 480 360" role="img" aria-label={axes.map((k,i)=>t(k)+' '+values[i]).join(', ')}>
  {Array.from({length:5},(_,i)=><polygon key={i} points={shape(axes.map(()=>26*(i+1)))} fill="none" stroke="#ffffff36"/>)}

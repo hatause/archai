@@ -77,6 +77,60 @@ failure|Не удалось выполнить запрос. Попробуй е
 note100|Оси согласованы, контур читается, силуэт уравновешен.|Осьтер үйлескен, контуры анық, пішіні теңгерілген.|Consistent axes, clear contours and a balanced silhouette.
 note80|Сверь направления рёбер и пропорции граней.|Қырлардың бағыты мен жақтардың пропорциясын тексер.|Check edge directions and face proportions.
 note50|Сначала выстрой общие пропорции и оси.|Алдымен негізгі пропорциялар мен осьтерді белгіле.|Start with overall proportions and axes.
+choose|Выбрать фото|Фото таңдау|Choose photo
+or|Или выбери пример|Немесе үлгіні таңда|Or choose an example
+kind|Дисциплина|Пән|Subject
+uni|Вуз или студия (необязательно)|ЖОО немесе студия (міндетті емес)|University or studio (optional)
+drop|Перетащи фото сюда|Фотоны осында апар|Drop a photo here
+formats|JPEG, PNG, WebP или HEIC до 10 МБ|JPEG, PNG, WebP немесе HEIC, 10 МБ дейін|JPEG, PNG, WebP or HEIC up to 10 MB
+uploadNotice|Фото хранится 24 часа. В рабочем режиме снимок передаётся в Gemini.|Фото 24 сағат сақталады. Жұмыс режимінде сурет Gemini жүйесіне жіберіледі.|Photos are kept for 24 hours. Live reviews send the photo to Gemini.
+pending|Сверяем работу с рубрикой…|Жұмысты өлшемдермен салыстырып жатырмыз…|Checking the rubric…
+history|История разборов|Талдау тарихы|Review history
+empty|Здесь появится твой первый разбор.|Алғашқы талдауың осында көрсетіледі.|Your first review will appear here.
+review|Разбор работы|Жұмысты талдау|Work review
+retry|Другая работа|Басқа жұмыс|Review another
+expired|Срок хранения фото истёк.|Фотосуретті сақтау мерзімі аяқталды.|This photo has expired.
+fix|План исправления|Түзету жоспары|Correction plan
+exercise|Упражнения|Жаттығулар|Exercises
+save|Сохранить фото|Фотоны сақтау|Keep photo
+saved|Фото сохранено|Фото сақталды|Photo saved
+details|Баллы по критериям|Өлшемдер бойынша ұпайлар|Rubric scores
+used|Эталоны в сравнении|Салыстыру үлгілері|References used
+unavailable|Сервис анализа недоступен. Показан пример, метки условные.|Талдау қызметі қолжетімсіз. Мысалдағы белгілер шартты.|The review service is unavailable. These sample marks are illustrative.
+mock|Пример ответа. Метки не отражают ошибки на твоём фото.|Жауап үлгісі. Белгілер фотодағы нақты қателерді көрсетпейді.|Sample feedback. These marks do not diagnose your photo.
+minute|мин|мин|min
+limit|Лимит проверок исчерпан. Попробуй позже.|Тексеру шегіне жеттің. Кейін қайтала.|Review limit reached. Try again later.
+invalid|Проверь формат, расширение и размер фото.|Фото пішімін, кеңейтімін және өлшемін тексер.|Check the image format, file extension and size.
+queue|Очередь работ|Жұмыстар кезегі|Review queue
+group|Карта ошибок группы|Топтың қателер картасы|Group error map
+time|Экономия времени|Үнемделген уақыт|Time saved
+all|Все ошибки|Барлық қателер|All issues
+top|Студенты в топ-10%|Үздік 10% студент|Top 10% of students
+skills|Динамика навыков|Дағдылар өзгерісі|Skills over time
+noScore|Мало данных|Дерек жеткіліксіз|Insufficient data
+groupExample|Пример расчёта для 10 работ. С разметкой проверка занимает 40 минут вместо 100.|10 жұмысқа арналған мысал. Белгілермен тексеру 100 минуттың орнына 40 минут алады.|Illustration for 10 submissions. With annotations, review takes 40 minutes instead of 100.
+privacy1|Фото и разметка|Фото және белгілер|Photos and annotations
+privacy2|Мы исправляем ориентацию, удаляем EXIF и храним полноразмерное фото на сервере 24 часа. Сохранённые вручную фото остаются до запроса на удаление. Без сохранения файл удаляется при ближайшей очистке после истечения срока.|Бағдарды түзетіп, EXIF деректерін өшіреміз. Фото серверде 24 сағат сақталады. Өзің сақтаған фото жоюды сұрағанша қалады. Басқа файлдар мерзімі біткен соң келесі тазалау кезінде жойылады.|We correct orientation, strip EXIF and keep the full-size photo on the server for 24 hours. Saved photos remain until you request deletion. Other files are deleted at the next cleanup after expiry.
+privacy3|В рабочем режиме уменьшенное фото отправляется в Google Gemini для поиска сходства и анализа вместе с рубрикой и эталонами. Действуют условия Google. Не загружай лица и персональные данные. В демо без ключа фото остаётся на сервере проекта.|Жұмыс режимінде кішірейтілген фото үлгілермен және өлшемдермен бірге Google Gemini жүйесіне салыстыру мен талдау үшін жіберіледі. Google шарттары қолданылады. Бет-жүз бен жеке деректерді жүктеме. Кілтсіз демода фото жоба серверінде қалады.|In live mode the resized photo goes to Google Gemini for matching and assessment with the rubric and references. Google’s terms apply. Avoid faces and personal details. In offline demo mode the photo stays on our server.
+privacy4|Случайный идентификатор и язык хранятся в браузере. Баллы, текст, хэш и история хранятся на сервере до удаления по запросу. Email и роль используются для раннего доступа. Загрузки не публикуются автоматически.|Кездейсоқ идентификатор мен тіл браузерде сақталады. Ұпай, мәтін, хэш пен тарих серверде жоюды сұрағанша сақталады. Email мен рөл ерте қолжетімділік үшін қажет. Жұмыстар автоматты түрде жарияланбайды.|A random ID and language are saved in your browser. Scores, text, hash and history remain on the server until deletion is requested. Email and role are used for early access. Uploads are never published automatically.
+moderation|Модерация|Модерация|Moderation
+candidates|Кандидаты|Үміткерлер|Candidates
+approve|Одобрить|Мақұлдау|Approve
+reject|Отклонить|Қабылдамау|Reject
+permission|Нужно разрешение|Рұқсат қажет|Permission needed
+consent|Автор разрешил публикацию и анализ|Автор жариялау мен талдауға рұқсат берді|Author permits publication and analysis
+license|Проверенная лицензия|Тексерілген лицензия|Verified licence
+notes|Заметка методиста|Әдіскердің пікірі|Review notes
+login|Войти|Кіру|Sign in
+logout|Выйти|Шығу|Sign out
+token|Токен администратора|Әкімші токені|Admin token
+reindex|Обновить индекс|Индексті жаңарту|Reindex
+source|Источник|Дереккөз|Source
+score|Баллы|Ұпай|Score
+unknown|Не указано|Көрсетілмеген|Unknown
+none|Очередь пуста|Кезек бос|No candidates
+open|Открыть|Ашу|Open
+done|Готово|Дайын|Done
 `
 return Object.fromEntries(data.trim().split('\n').map(row=>{const parts=row.split('|');return [parts[0],parts[1+languages.indexOf(lang)]]}))
 }
