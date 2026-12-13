@@ -5,18 +5,23 @@ import secrets
 import sys
 from collections import Counter
 from datetime import date
+from functools import lru_cache
+from io import BytesIO
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from filelock import FileLock
 from google.genai import types as t
+from PIL import Image
 from pydantic import AnyHttpUrl, BaseModel, Field, TypeAdapter
 from sqlalchemy import delete, select
 
 from ai import embed, google, retry
-from core import DATA, ROOT, Item, cfg, engine, log, sessions, uid
+from core import DATA as DATA
+from core import ROOT as ROOT
+from core import Item, cfg, engine, log, sessions, uid
 from photos import LIMIT, prepare
 from schemas import Kind, Unit
 
@@ -83,7 +88,10 @@ async def index() -> dict[str, Any]:
     entries = json.loads((DATA / "metadata.json").read_text(encoding="utf8"))
     for path in files.values():
         if path.with_suffix(".json").exists():
-            entries.append(json.loads(path.with_suffix(".json").read_text(encoding="utf8")))
+            try:
+                entries.append(json.loads(path.with_suffix(".json").read_text(encoding="utf8")))
+            except ValueError:
+                skipped.append(f"{path.name}: invalid JSON")
     model = "mock" if cfg.demo else cfg.embed_model
     seen: set[tuple[str, str]] = set()
     ids: set[str] = set()
@@ -94,6 +102,9 @@ async def index() -> dict[str, Any]:
         }
         for row in entries:
             try:
+                if not isinstance(row, dict):
+                    skipped.append("malformed metadata")
+                    continue
                 m = Metadata.model_validate(row)
                 if not m.allowed():
                     raise ValueError("license or consent required")
@@ -111,6 +122,8 @@ async def index() -> dict[str, Any]:
                 last = old.get(m.id)
                 if last and last.fingerprint == fingerprint:
                     phash = last.phash
+                    if (m.kind, phash) in seen:
+                        raise ValueError("duplicate pHash")
                 else:
                     photo = await asyncio.to_thread(prepare, raw, p.name)
                     phash = photo.phash
@@ -266,13 +279,33 @@ async def showcase() -> list[Metadata]:
     return [m for m in await items() if m.allowed()]
 
 
+@lru_cache(maxsize=48)
+def display_image(path: Path, stamp: int, thumb: bool) -> bytes:
+    photo = prepare(path.read_bytes(), path.name)
+    if not thumb:
+        return photo.small
+    im = Image.open(BytesIO(photo.small))
+    im.thumbnail((640, 640))
+    buf = BytesIO()
+    im.save(buf, "WEBP", quality=82)
+    return buf.getvalue()
+
+
 @public.get("/image/{id}")
-async def image(id: str) -> FileResponse:
+async def image(id: str, thumb: bool = False) -> Response:
     async with sessions() as db:
         item = await db.get(Item, id)
         if not item or not Metadata.model_validate(item.info).allowed():
             raise HTTPException(404)
-        return FileResponse(DATA / item.info["path"])
+        path = DATA / item.info["path"]
+        if not path.is_file():
+            raise HTTPException(404)
+        content = await asyncio.to_thread(display_image, path, path.stat().st_mtime_ns, thumb)
+        return Response(
+            content,
+            media_type="image/webp" if thumb else "image/jpeg",
+            headers={"Cache-Control": "public,max-age=600"},
+        )
 
 
 @admin.post("/dataset/reindex")

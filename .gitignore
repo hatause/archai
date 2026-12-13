@@ -21,3 +21,5 @@ apps/web/public/private/
 .lighthouseci/
 
 dataset/candidates/*.lock
+.next-e2e/
+apps/web/next-env.d.ts

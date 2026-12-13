@@ -1144,7 +1144,9 @@ export interface operations {
     };
     image_api_v1_dataset_image__id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                thumb?: boolean;
+            };
             header?: never;
             path: {
                 id: string;

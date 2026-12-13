@@ -1,0 +1,52 @@
+{
+  "desktop-kk": {
+    "width": 1440,
+    "lines": 2.006068356779257
+  },
+  "desktop-en": {
+    "width": 1440,
+    "lines": 1.9942985085583544
+  },
+  "desktop-ru": {
+    "width": 1440,
+    "lines": 2.0002367627188526
+  },
+  "fonts": {
+    "Noto Sans Variable": 3,
+    "IBM Plex Mono": 3
+  },
+  "Noto": [
+    {
+      "familyName": "Noto Sans",
+      "postScriptName": "Noto-Sans",
+      "isCustomFont": true,
+      "glyphCount": 18
+    }
+  ],
+  "IBM": [
+    {
+      "familyName": "IBM Plex Mono",
+      "postScriptName": "IBMPlexMono-Regular",
+      "isCustomFont": true,
+      "glyphCount": 18
+    }
+  ],
+  "motion": {
+    "camera": true,
+    "fps": 60,
+    "p95": 16.700000000000728,
+    "maxJump": 0.3053123423031536
+  },
+  "phone-kk": {
+    "width": 375,
+    "lines": 1.997154055470954
+  },
+  "phone-en": {
+    "width": 375,
+    "lines": 2.0072508840577195
+  },
+  "phone-ru": {
+    "width": 375,
+    "lines": 1.9902715526506436
+  }
+}

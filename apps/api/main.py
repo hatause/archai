@@ -13,7 +13,8 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from ai import assess
-from core import MEDIA, Analysis, Signup, cfg, log, now, sessions, uid
+from core import MEDIA as MEDIA
+from core import Analysis, Signup, cfg, log, now, sessions, uid
 from photos import LIMIT, prepare
 from schemas import Entry, History, Kind, Lang, Progress, Result
 
@@ -55,6 +56,7 @@ app.add_middleware(
 )
 Session = Annotated[str, Header(min_length=16, max_length=100, alias="X-Session-ID")]
 rates: dict[str, list[float]] = {}
+work_locks = [asyncio.Lock() for _ in range(128)]
 locks = [asyncio.Lock() for _ in range(128)]
 
 
@@ -124,7 +126,7 @@ async def analyze(
     limit("sid" + session_id, 10)
     photo = await asyncio.to_thread(prepare, await image.read(LIMIT + 1), image.filename or "")
     key = f"{kind}:{photo.phash}:{photo.digest}:{lang}:{cfg.demo}:{university}"
-    async with locks[hash(session_id) % 128], sessions() as db:
+    async with locks[hash(session_id) % 128], work_locks[hash(key) % 128], sessions() as db:
         cached = await db.scalar(
             select(Analysis).where(Analysis.key == key).order_by(Analysis.created.desc())
         )
@@ -133,7 +135,11 @@ async def analyze(
         count = await db.scalar(
             select(func.count())
             .select_from(Analysis)
-            .where(Analysis.session == session_id, Analysis.created > now() - timedelta(days=7))
+            .where(
+                Analysis.session == session_id,
+                Analysis.created > now() - timedelta(days=7),
+                Analysis.result["fallback"].as_boolean().is_(False),
+            )
         )
         if (count or 0) >= (cfg.demo_limit if cfg.demo else cfg.weekly_limit):
             raise HTTPException(429, "Исчерпан лимит проверок за неделю")
@@ -203,7 +209,9 @@ async def progress(sid: Session) -> Progress:
             skills: dict[str, int] = {
                 m.criterion: round(100 * m.points / m.maximum) for m in r.score_breakdown
             }
-            if a.kind == "axonometry":
+            if r.quality_warning and r.overall_score == 0:
+                skills = {}
+            elif a.kind == "axonometry":
                 skills["axonometry"] = r.overall_score
             history.append(
                 History(

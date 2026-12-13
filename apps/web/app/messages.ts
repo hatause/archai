@@ -1,7 +1,7 @@
-export const languages=['ru','kk','en'] as const
-export type Locale=typeof languages[number]
-export function messages(lang:Locale){
-const data=`how|Как это работает|Қалай жұмыс істейді|How it works
+export const languages = ["ru", "kk", "en"] as const;
+export type Locale = (typeof languages)[number];
+export function messages(lang: Locale) {
+  const data = `how|Как это работает|Қалай жұмыс істейді|How it works
 refs|Эталоны|Үлгілер|References
 pricing|Тарифы|Тарифтер|Pricing
 partners|Для вузов|ЖОО үшін|Universities
@@ -36,7 +36,7 @@ s1|Загрузи фото|Фото жүкте|Upload a photo
 s2|Изучи разметку|Белгілерді қара|Read the annotations
 s3|Исправь сам|Өзің түзет|Revise by hand
 p1|Сними весь лист при ровном свете. Держи камеру параллельно бумаге.|Парақты біркелкі жарықта толық түсір. Камераны қағазға параллель ұста.|Frame the whole sheet in even light. Keep the camera parallel to the paper.
-p2|Выбери метку на листе, чтобы понять, где нарушена конструкция.|Құрылымдағы қатені түсіну үшін белгіні таңда.|Select a mark to see where the construction breaks down.
+p2|Сверь рёбра с линией схода, сравни ширину граней и проверь границу тени.|Қырлардың бағытын, жақтардың енін және көлеңке шекарасын тексер.|Check edge directions, compare face widths and locate the shadow boundary.
 p3|Продли рёбра куба. Сравни ширину граней. Отдели тень вторым слоем штриха.|Текше қырларын соз. Жақтарының енін салыстыр. Көлеңкені тағы бір қабат штрихпен айқында.|Extend the cube edges. Compare face widths. Add a second layer of hatching to the shadow.
 live|Разбери свою работу|Жұмысыңды талда|Review a study
 library|Эталонная база|Үлгілер қоры|Reference library
@@ -131,6 +131,18 @@ unknown|Не указано|Көрсетілмеген|Unknown
 none|Очередь пуста|Кезек бос|No candidates
 open|Открыть|Ашу|Open
 done|Готово|Дайын|Done
-`
-return Object.fromEntries(data.trim().split('\n').map(row=>{const parts=row.split('|');return [parts[0],parts[1+languages.indexOf(lang)]]}))
+precision|Метки показывают примерную область. Сверь направление линий и пропорции с натурой.|Белгілер шамамен көрсетілген. Сызықтардың бағыты мен пропорцияларды түпнұсқамен салыстыр.|Marks show approximate areas. Check directions and proportions against the subject.
+calibration|Для сравнения использованы учебные плейсхолдеры.|Салыстыру үшін шартты оқу үлгілері қолданылды.|The comparison includes illustrative placeholders.
+contact|Связаться|Байланысу|Get in touch
+shop|Подбор материалов скоро появится|Материалдар тізімі жақында шығады|Materials guide coming soon
+`;
+  return Object.fromEntries(
+    data
+      .trim()
+      .split("\n")
+      .map((row) => {
+        const parts = row.split("|");
+        return [parts[0], parts[1 + languages.indexOf(lang)]];
+      }),
+  );
 }
