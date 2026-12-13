@@ -7,8 +7,10 @@ from time import time
 from typing import Annotated, cast
 
 from fastapi import FastAPI, Form, Header, HTTPException, Request, UploadFile
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
@@ -59,6 +61,19 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation(request: Request, error: RequestValidationError) -> Response:
+    # Do not echo credential-bearing input in request validation responses.
+    if (
+        request.url.path.startswith(prefix + "/account/")
+        or request.url.path == prefix + "/admin/login"
+    ):
+        return JSONResponse(status_code=422, content={"detail": "invalid_form"})
+    return await request_validation_exception_handler(request, error)
+
+
 app.include_router(account_routes)
 Session = Annotated[str, Header(min_length=16, max_length=100, alias="X-Session-ID")]
 

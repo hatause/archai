@@ -47,3 +47,28 @@ def test_no_geometry_for_blank_or_dark() -> None:
         buf = BytesIO()
         Image.new("RGB", (600, 800), color).save(buf, "JPEG")
         assert not detect(prepare(buf.getvalue(), "x.jpg")).anchors
+
+
+def test_modules_and_table_edge() -> None:
+    canvas = Image.new("RGB", (1000, 800), "white")
+    d = ImageDraw.Draw(canvas)
+    d.rectangle((0, 0, 58, 799), fill="#181818")
+    for x in (150, 520):
+        for y in (70, 430):
+            if x == 520 and y == 430:
+                d.rectangle((x, y, x + 210, y + 210), outline="#333333", width=2)
+            else:
+                d.ellipse((x, y, x + 210, y + 210), fill="#333333")
+    buf = BytesIO()
+    canvas.save(buf, "PNG")
+    scene = detect(prepare(buf.getvalue(), "paper.png"))
+    assert [a.id for a in scene.anchors if a.id.startswith("M")] == [
+        "M_row1_col1",
+        "M_row1_col2",
+        "M_row2_col1",
+        "M_row2_col2",
+    ]
+    assert not any(
+        a.geometry.type == "line" and max(p.x for p in a.geometry.points) < 0.07
+        for a in scene.anchors
+    )

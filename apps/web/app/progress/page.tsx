@@ -17,7 +17,12 @@ export default function Progress() {
   );
   return (
     <main className="page wrap">
-      <h1>{t("progress")}</h1>
+      <div className="row">
+        <h1>{t("progress")}</h1>
+        <Link className="btn" href="/account">
+          {t("account")} ↗
+        </Link>
+      </div>
       {isPending ? (
         "…"
       ) : isError ? (

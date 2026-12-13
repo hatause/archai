@@ -16,6 +16,8 @@ async def test_sessions(client: AsyncClient) -> None:
         await client.post("account/register", json={**creds, "role": "student"})
     ).status_code == 403
     client.headers.update(H)
+    invalid = await client.post("account/register", json=creds)
+    assert invalid.status_code == 422 and creds["password"] not in invalid.text
     response = await client.post("account/register", json={**creds, "role": "student"})
     assert response.status_code == 200 and "HttpOnly" in response.headers["set-cookie"]
     buf = BytesIO()

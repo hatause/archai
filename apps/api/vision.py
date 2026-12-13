@@ -14,7 +14,7 @@ from schemas import AnalysisResult, Anchor, Annotation, Binding, Point
 type Pixels = NDArray[np.uint8]
 type FloatArray = NDArray[np.float64]
 cv.setNumThreads(1)
-VERSION = "contours-1"
+VERSION = "contours-2"
 
 
 def angle(p: FloatArray) -> float:
@@ -99,7 +99,8 @@ class Scene:
                         np.maximum(0, np.minimum(high, xy[1]) - np.maximum(low, xy[0])).prod()
                     )
                     union = float((high - low).prod() + (xy[1] - xy[0]).prod() - inter)
-                    if union <= 0 or inter / union < (0.52 if chosen else 0.68):
+                    threshold = 0.60 if anchor.id.startswith("M") else 0.68
+                    if union <= 0 or inter / union < (0.52 if chosen else threshold):
                         continue
                     distance = size * (1 - inter / union)
                 elif a.type == "line":
@@ -225,6 +226,48 @@ def subjects(photo: Photo, scene: Scene) -> None:
     mask = cv.inRange(hsv, (0, 60, 50), (179, 255, 255))
     radius = max(3, round(min(w, h) * 0.013))
     kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (2 * radius + 1, 2 * radius + 1))
+    boxes = regions(mask, kernel, "B")
+    if not boxes:
+        # Worksheets of separate graphite/ink studies on the same sheet.
+        gray = cv.cvtColor(image, cv.COLOR_BGR2GRAY)
+        _, ink = cv.threshold(gray, 0, 255, cv.THRESH_BINARY_INV | cv.THRESH_OTSU)
+        r = max(2, round(min(w, h) * 0.009))
+        stroke = cv.getStructuringElement(cv.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+        modules = regions(np.asarray(ink, dtype=np.uint8), stroke, "M")
+        # Sparse pen work needs neighbours in both axes to count as a grid cell.
+        dense = [a for a in modules if a.support >= 0.06]
+
+        def aligned(a: Anchor, axis: str) -> bool:
+            p, q = a.geometry.points
+            for other in dense:
+                u, v = other.geometry.points
+                if axis == "row" and max(abs(p.y - u.y), abs(q.y - v.y)) < 0.04:
+                    return True
+                if axis == "column" and max(abs(p.x - u.x), abs(q.x - v.x)) < 0.04:
+                    return True
+            return False
+
+        modules = [a for a in modules if a in dense or (aligned(a, "row") and aligned(a, "column"))]
+        if len(modules) >= 4:
+            # Name rows and columns spatially, never by contour area.
+            modules.sort(key=lambda a: a.geometry.points[0].y)
+            rows: list[list[Anchor]] = []
+            for module in modules:
+                top = module.geometry.points[0].y
+                if not rows or top - rows[-1][0].geometry.points[0].y > 0.065:
+                    rows.append([])
+                rows[-1].append(module)
+            for row_number, row in enumerate(rows, start=1):
+                row.sort(key=lambda a: a.geometry.points[0].x)
+                for col_number, module in enumerate(row, start=1):
+                    module.id = f"M_row{row_number}_col{col_number}"
+                    boxes.append(module)
+    scene.anchors.extend(boxes)
+
+
+def regions(mask: cv.typing.MatLike, kernel: cv.typing.MatLike, prefix: str) -> list[Anchor]:
+    h, w = mask.shape
+    boxes: list[Anchor] = []
     blobs, _ = cv.findContours(
         cv.morphologyEx(mask, cv.MORPH_CLOSE, kernel), cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE
     )
@@ -236,14 +279,18 @@ def subjects(photo: Photo, scene: Scene) -> None:
             or min(x, y, w - x - bw, h - y - bh) < 2
         ):
             continue
+        if prefix == "M" and (
+            not 0.015 < bw * bh / (w * h) < 0.18 or cv.contourArea(blob) < 0.32 * bw * bh
+        ):
+            continue
         region = mask[y : y + bh, x : x + bw]
         fraction = float(np.mean(region > 0))
-        if fraction < 0.09:
+        if fraction < (0.025 if prefix == "M" else 0.09):
             continue
         count += 1
-        scene.anchors.append(
+        boxes.append(
             Anchor(
-                id=f"B{count}",
+                id=f"{prefix}{count}",
                 geometry=Annotation(
                     type="box",
                     points=[Point(x=x / w, y=y / h), Point(x=(x + bw) / w, y=(y + bh) / h)],
@@ -252,8 +299,9 @@ def subjects(photo: Photo, scene: Scene) -> None:
                 support=round(fraction, 3),
             )
         )
-        if count >= 8:
+        if count >= 12:
             break
+    return boxes
 
 
 def detect(photo: Photo) -> Scene:
@@ -314,7 +362,8 @@ def detect(photo: Photo) -> Scene:
                 )
                 if np.mean(gray[yp.clip(0, h - 1), xp.clip(0, w - 1)] < 46) > 0.87:
                     high_contrast = True
-            if high_contrast and lengths[i] > 0.19 * size:
+            near_margin = min(mid[0] / w, mid[1] / h, 1 - mid[0] / w, 1 - mid[1] / h) < 0.10
+            if high_contrast and (lengths[i] > 0.19 * size or near_margin):
                 continue
             support = evidence(g)
             if support < 0.74:

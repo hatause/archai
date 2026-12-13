@@ -4,7 +4,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Globe2, ChevronDown, Menu, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  Globe2,
+  UserRound,
+  ChevronDown,
+  Menu,
+  X,
+} from "lucide-react";
 import { messages, languages, Locale } from "./messages";
 function Brand() {
   return (
@@ -66,6 +73,15 @@ function Navigation({
           </nav>
           <div className="tools">
             {switcher}
+            <Link
+              className="identity"
+              aria-label={t("account")}
+              title={t("account")}
+              href="/account"
+              onClick={() => toggle(false)}
+            >
+              <UserRound size={20} />
+            </Link>
             <Link className="btn small" href="/try">
               {t("start")} <ArrowUpRight size={17} />
             </Link>

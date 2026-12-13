@@ -131,6 +131,46 @@ unknown|Не указано|Көрсетілмеген|Unknown
 none|Очередь пуста|Кезек бос|No candidates
 open|Открыть|Ашу|Open
 done|Готово|Дайын|Done
+account|Личный кабинет|Жеке кабинет|Account
+register|Создать аккаунт|Тіркелу|Create account
+pass|Пароль|Құпиясөз|Password
+passHint|12–128 символов|12–128 таңба|12–128 characters
+badCredentials|Неверный email или пароль.|Email немесе құпиясөз қате.|Incorrect email or password.
+inUse|Эта почта уже зарегистрирована.|Бұл пошта тіркелген.|This email is already registered.
+guestHistory|Новые разборы будут доступны на всех устройствах после входа. Гостевая история останется в этом браузере после выхода.|Жүйеге кірген соң жаңа талдаулар барлық құрылғыда көрінеді. Қонақ тарихы жүйеден шыққан соң осы браузерде қалады.|Sign in to access new reviews on all your devices. Your guest history stays in this browser after logout.
+pilot|Пилотная группа|Пилоттық топ|Pilot group
+pilotHelp|Сравниваем первую и последнюю разные работы по одной дисциплине после вступления. Демо и встроенные примеры не учитываются.|Топқа кіргеннен кейін бір пән бойынша алғашқы және соңғы бөлек жұмыс салыстырылады. Демо мен дайын үлгілер есепке алынбайды.|Compare the first and latest distinct submissions in one subject after joining. Demo results and built-in samples are excluded.
+pilotNotice|Участие добровольное. Выход из группы закроет преподавателю доступ к твоим баллам.|Қатысу ерікті. Топтан шықсаң, оқытушы ұпайларыңды көрмейді.|Participation is voluntary. If you leave, your teacher loses access to your scores.
+permit|Разрешаю показывать преподавателю мой код участника, число работ и баллы до и после. Фото остаются закрытыми.|Оқытушыға қатысушы кодымды, жұмыс санын, бастапқы және соңғы ұпайларымды көрсетуге келісемін. Фотолар жабық қалады.|Share my anonymous ID, submission count and before/after scores with the teacher. My photos stay private.
+groupName|Название группы|Топ атауы|Group name
+createGroup|Создать группу|Топ құру|Create group
+code|Код группы|Топ коды|Group code
+enroll|Вступить в группу|Топқа қосылу|Join group
+leave|Выйти из группы|Топтан шығу|Leave group
+badCode|Код не найден или ты уже в группе.|Код табылмады немесе топқа кіргенсің.|Code not found or already joined.
+sendCode|Передай код участникам лично. Для каждого задания создай отдельную группу.|Кодты қатысушыларға жеке бер. Әр тапсырмаға бөлек топ құр.|Share the code privately. Create a separate group per assignment.
+paired|Пар для сравнения|Салыстыру жұптары|Matched pairs
+mean|Среднее изменение|Орташа өзгеріс|Mean change
+participant|Участник|Қатысушы|Participant
+works|Работ|Жұмыс|Work count
+before|До|Бұрын|Before
+after|После|Кейін|After
+noPairs|Пока нет участников с двумя разными работами.|Әзірге екі түрлі жұмыс тапсырған қатысушы жоқ.|No participants with two distinct submissions yet.
+pilotCaveat|Учебные баллы ИИ. Для оценки эффекта нужен независимый разбор преподавателя.|ЖИ оқу ұпайлары. Нәтижені бағалау үшін оқытушының тәуелсіз талдауы қажет.|AI practice scores. Assess the outcome with an independent teacher review.
+privacy5|Для аккаунта храним почту, роль, хэш пароля и историю. Сессия действует 14 дней. При добровольном вступлении в группу преподаватель видит код участника, число работ и два балла по выбранной дисциплине. Выход прекращает передачу этих данных.|Аккаунт үшін пошта, рөл, құпиясөз хэші және тарих сақталады. Сессия 14 күнге созылады. Топқа өз еркіңмен қосылсаң, оқытушы кодты, жұмыс санын және бір пән бойынша екі ұпайды көреді. Топтан шыққанда деректерді бөлісу тоқтайды.|Accounts store email, role, a password hash and history. Sessions last 14 days. If you opt into a group, its teacher can see a participant code, count and two scores for that subject. Leaving ends sharing.
+layer|Разметка|Белгілер|Annotations
+raw|Исходные метки ИИ|ЖИ бастапқы белгілері|Original AI marks
+plain|Только фото|Тек фото|Photo only
+contours|Контуры|Контурлар|Contours
+matched|По контуру|Контур бойынша|On contour
+approx|Примерная область|Шамамен көрсетілген аймақ|Approximate area
+cvHelp|Выбери два отрезка, чтобы сравнить направления на снимке. Наклон камеры влияет на угол. Контуры сами по себе не указывают на ошибку.|Фотодағы бағыттарды салыстыру үшін екі кесінді таңда. Камераның көлбеуі бұрышқа әсер етеді. Контурдың өзі қате дегенді білдірмейді.|Select two segments to compare their directions in the photo. Camera tilt affects angles. A detected contour is not evidence of a mistake.
+angle|Угол между линиями|Сызықтар арасындағы бұрыш|Angle between lines
+line|Отрезок|Кесінді|Segment
+ellipse|Эллипс|Эллипс|Ellipse
+box|Область фигуры|Пішін аймағы|Shape region
+clear|Снять выделение|Таңдауды алып тастау|Clear selection
+cvHint|Сплошная линия привязана к контуру. Пунктир показывает примерную область. Само замечание нужно проверить.|Тұтас сызық контурға сәйкес келеді. Үзік сызық шамамен аймақты көрсетеді. Ескертуді тексеру қажет.|Solid marks follow detected contours. Dashed marks are approximate. Check the interpretation yourself.
 precision|Метки показывают примерную область. Сверь направление линий и пропорции с натурой.|Белгілер шамамен көрсетілген. Сызықтардың бағыты мен пропорцияларды түпнұсқамен салыстыр.|Marks show approximate areas. Check directions and proportions against the subject.
 calibration|Для сравнения использованы учебные плейсхолдеры.|Салыстыру үшін шартты оқу үлгілері қолданылды.|The comparison includes illustrative placeholders.
 contact|Связаться|Байланысу|Get in touch

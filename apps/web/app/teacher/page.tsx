@@ -1,6 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import Link from "next/link";
 import { axes } from "../radar";
 import { kinds } from "../hero";
 const rows = Array.from({ length: 10 }, (_, i) => ({
@@ -17,7 +18,12 @@ export default function Teacher() {
       <div className="micro">
         {t("example")} / {t("teacher")}
       </div>
-      <h1>{t("queue")}</h1>
+      <div className="row">
+        <h1>{t("queue")}</h1>
+        <Link className="btn" href="/account">
+          {t("pilot")} ↗
+        </Link>
+      </div>
       <div className="pair align">
         <div>
           <select

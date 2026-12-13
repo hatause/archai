@@ -39,8 +39,60 @@ function Overlay({ result: r }: { result: R }) {
     [url],
   );
   const [w, h] = size;
+  const [mode, view] = useState("layer"),
+    [measured, setMeasured] = useState<string[]>([]);
+  const anchors = r.anchors ?? [];
+  const pair = measured
+    .map((id) => anchors.find((a) => a.id === id)!)
+    .filter(Boolean);
+  const angle =
+    pair.length === 2
+      ? Math.abs(((pair[0].angle - pair[1].angle + 270) % 180) - 90)
+      : null;
+  function measure(id: string) {
+    const a = anchors.find((v) => v.id === id);
+    if (!a) return;
+    setMeasured((ids) =>
+      ids.includes(id)
+        ? ids.filter((x) => x !== id)
+        : a.geometry.type === "line"
+          ? [...ids.filter((k) => k.startsWith("L")).slice(-1), id]
+          : [id],
+    );
+  }
+  const hasVision = !r.demo && anchors.length > 0 && !!url;
   return (
     <div>
+      {hasVision && (
+        <>
+          <div className="options mb-3">
+            {[
+              "layer",
+              "contours",
+              ...(r.bindings?.length ? ["raw"] : []),
+              "plain",
+            ].map((k) => (
+              <button
+                key={k}
+                aria-pressed={mode === k}
+                onClick={() => {
+                  view(k);
+                  select(-1);
+                }}
+              >
+                {t(k)}
+              </button>
+            ))}
+          </div>
+          <small className="mb-3">
+            {mode === "contours"
+              ? t("cvHelp")
+              : mode === "layer"
+                ? t("cvHint")
+                : null}
+          </small>
+        </>
+      )}
       <div className="board">
         {url ? (
           <div className="paper">
@@ -54,9 +106,63 @@ function Overlay({ result: r }: { result: R }) {
                 ])
               }
             />
+            {size[0] > 1 && mode === "contours" && (
+              <svg
+                className="measure"
+                viewBox={"0 0 " + w + " " + h}
+                aria-label={t("contours")}
+              >
+                {anchors.map((anchor) => {
+                  const a = anchor.geometry,
+                    [p, q] = a.points;
+                  const x = p.x * w,
+                    y = p.y * h,
+                    on = measured.includes(anchor.id);
+                  const shape =
+                    a.type === "line" ? (
+                      <line x1={x} y1={y} x2={q.x * w} y2={q.y * h} />
+                    ) : a.type === "ellipse" ? (
+                      <ellipse
+                        cx={x}
+                        cy={y}
+                        rx={a.rx * w}
+                        ry={a.ry * h}
+                        transform={
+                          "rotate(" + a.rotation + " " + x + " " + y + ")"
+                        }
+                      />
+                    ) : (
+                      <rect
+                        x={x}
+                        y={y}
+                        width={(q.x - p.x) * w}
+                        height={(q.y - p.y) * h}
+                      />
+                    );
+                  return (
+                    <g
+                      key={anchor.id}
+                      className={on ? "selected" : ""}
+                      onClick={() => measure(anchor.id)}
+                    >
+                      <title>
+                        {anchor.id} · {t(a.type)}
+                      </title>
+                      {shape}
+                      <g className="hit">{shape}</g>
+                    </g>
+                  );
+                })}
+              </svg>
+            )}
             {size[0] > 1 &&
+              (mode === "layer" || mode === "raw") &&
               r.issues.map((issue, i) => {
-                const a = issue.annotation,
+                const a =
+                    (mode === "raw"
+                      ? r.bindings?.find((b) => b.issue_id === issue.id)
+                          ?.original
+                      : null) ?? issue.annotation,
                   [first, last] = a.points,
                   x = first.x * w,
                   y = first.y * h;
@@ -90,7 +196,11 @@ function Overlay({ result: r }: { result: R }) {
                 return (
                   <div
                     key={issue.id}
-                    className={"mark " + (focus === i ? "chosen" : "")}
+                    className={
+                      "mark " +
+                      (focus === i ? "chosen " : "") +
+                      (!issue.anchor_id || mode === "raw" ? "approx" : "")
+                    }
                     style={{ animationDelay: i * 0.26 + "s" }}
                   >
                     <svg viewBox={"0 0 " + w + " " + h} aria-hidden>
@@ -113,23 +223,66 @@ function Overlay({ result: r }: { result: R }) {
                   </div>
                 );
               })}
-            {focus >= 0 && <span className="tip">{r.issues[focus].title}</span>}
+            {focus >= 0 && (mode === "layer" || mode === "raw") && (
+              <span className="tip">{r.issues[focus].title}</span>
+            )}
           </div>
         ) : (
           <p>{isPending && r.image_url ? "…" : t("expired")}</p>
         )}
       </div>
+      {mode === "contours" && (
+        <div className="instruments">
+          <div role="status">
+            {pair.map((a) => (
+              <span key={a.id}>
+                {a.id} · {t(a.geometry.type)}{" "}
+                {a.geometry.type === "line" ? a.angle + "°" : ""}{" "}
+              </span>
+            ))}
+            {angle !== null && (
+              <p>
+                {t("angle")} <em>{angle.toFixed(1)}°</em>
+              </p>
+            )}
+          </div>
+          <div className="options mt-3">
+            {anchors.map((a) => (
+              <button
+                key={a.id}
+                aria-pressed={measured.includes(a.id)}
+                onClick={() => measure(a.id)}
+              >
+                {a.id}
+              </button>
+            ))}
+          </div>
+          {!!measured.length && (
+            <button className="mt-3" onClick={() => setMeasured([])}>
+              {t("clear")}
+            </button>
+          )}
+        </div>
+      )}
       {r.issues.map((a, i) => (
         <button
           key={a.id}
           className={"issue " + (focus === i ? "chosen" : "")}
           onFocus={() => select(i)}
           onMouseEnter={() => select(i)}
-          onClick={() => select(i)}
+          onClick={() => {
+            view("layer");
+            select(i);
+          }}
         >
           <em>0{i + 1}</em>
           <span>
             {a.title}
+            {hasVision && (
+              <span className="binding">
+                {a.anchor_id ? t("matched") + " · " + a.anchor_id : t("approx")}
+              </span>
+            )}
             <small>{a.explanation}</small>
           </span>
         </button>

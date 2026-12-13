@@ -1136,3 +1136,136 @@ html[lang="kk"] .pitch h1 {
   opacity: 0.038;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='159' height='159'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)' opacity='.7'/%3E%3C/svg%3E");
 }
+.account .micro,
+.cohort {
+  overflow-wrap: anywhere;
+}
+.account input:not([type="checkbox"]) {
+  display: block;
+  margin-top: 8px;
+}
+.options {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.options button {
+  padding: 8px 11px;
+  font-size: 14px;
+  border-radius: 6px;
+  border: 1px solid #ffffff42;
+  color: var(--muted);
+}
+.options button[aria-pressed="true"] {
+  border-color: var(--hot);
+  color: var(--hot);
+  background: #ff69330c;
+}
+.identity {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+}
+.tools {
+  gap: 16px;
+}
+.consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  color: #d3d6d5;
+}
+.consent input {
+  accent-color: var(--hot);
+  margin-top: 4px;
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.cohort code {
+  font-family: var(--mono);
+  color: var(--hot);
+  font-size: 1.3em;
+  letter-spacing: 0.1em;
+  user-select: all;
+}
+.cohort table {
+  text-align: left;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: clamp(12px, 1.2vw, 18px);
+}
+.cohort td,
+.cohort th {
+  border-top: 1px solid var(--line);
+  padding: 13px 2px;
+}
+.mark.approx svg > * {
+  stroke-dasharray: 7 5;
+  animation: none;
+}
+.measure {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke: #fd6021;
+  fill: none;
+  filter: drop-shadow(0 0 1px #0008);
+}
+.measure g > * {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 2;
+  cursor: pointer;
+}
+.measure .selected > *,
+.measure g:hover > * {
+  stroke: white;
+  stroke-width: 3;
+}
+.measure .hit > * {
+  stroke: transparent !important;
+  stroke-width: 12px !important;
+}
+.binding {
+  display: block;
+  font: 12px/2 var(--mono);
+  color: var(--hot);
+}
+.instruments {
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.instruments span {
+  font: 13px var(--mono);
+}
+.instruments .options button {
+  font: 12px var(--mono);
+  padding: 6px 9px;
+}
+@media (max-width: 1240px) {
+  .bar nav:not(.opened) a[href="/progress"] {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .bar {
+    gap: 8px;
+  }
+  .tools {
+    gap: 10px;
+  }
+  .switch {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .cohort {
+    padding: 14px;
+  }
+  .identity {
+    width: 24px;
+  }
+}

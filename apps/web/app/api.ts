@@ -21,6 +21,13 @@ const point = z.object({
   x: z.number().min(0).max(1),
   y: z.number().min(0).max(1),
 });
+const geometry = z.object({
+  type: z.enum(["box", "point", "line", "ellipse", "polyline"]),
+  points: z.array(point).min(1),
+  rx: z.number(),
+  ry: z.number(),
+  rotation: z.number(),
+});
 export const resultSchema = z
   .object({
     id: z.string(),
@@ -29,6 +36,25 @@ export const resultSchema = z
     image_url: z.string().nullable(),
     demo: z.boolean(),
     fallback: z.boolean(),
+    anchors: z
+      .array(
+        z.object({
+          id: z.string(),
+          geometry,
+          angle: z.number(),
+          support: z.number().min(0).max(1),
+        }),
+      )
+      .optional(),
+    bindings: z
+      .array(
+        z.object({
+          issue_id: z.string(),
+          anchor_id: z.string(),
+          original: geometry,
+        }),
+      )
+      .optional(),
     overall_score: z.number().int().min(0).max(100),
     score_breakdown: z.array(
       z.object({
