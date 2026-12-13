@@ -3,7 +3,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from datetime import timedelta
 from pathlib import Path
-from time import monotonic, time
+from time import time
 from typing import Annotated, cast
 
 from fastapi import FastAPI, Form, Header, HTTPException, Request, UploadFile
@@ -12,9 +12,13 @@ from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
+from accounts import owner
+from accounts import router as account_routes
 from ai import assess
 from core import MEDIA as MEDIA
-from core import Analysis, Signup, cfg, log, now, sessions, uid
+from core import Analysis, Item, Signup, cfg, log, now, sessions, uid
+from limits import address, limit
+from limits import rates as rates
 from photos import LIMIT, prepare
 from schemas import Entry, History, Kind, Lang, Progress, Result
 from vision import VERSION
@@ -55,26 +59,11 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+app.include_router(account_routes)
 Session = Annotated[str, Header(min_length=16, max_length=100, alias="X-Session-ID")]
-rates: dict[str, list[float]] = {}
+
 work_locks = [asyncio.Lock() for _ in range(128)]
 locks = [asyncio.Lock() for _ in range(128)]
-
-
-def limit(key: str, n: int) -> None:
-    stamp = monotonic()
-    if len(rates) > 2048:
-        for old in list(rates):
-            if rates[old][-1] < stamp - 60:
-                rates.pop(old)
-    recent = [v for v in rates.get(key, []) if v > stamp - 60]
-    if len(recent) >= n:
-        raise HTTPException(429, "Слишком много запросов. Подожди минуту.")
-    rates[key] = recent + [stamp]
-
-
-def address(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
 
 
 @app.get(prefix + "/health")
@@ -124,6 +113,7 @@ async def analyze(
     lang: Annotated[Lang, Form()] = "ru",
 ) -> Result:
     limit("ip" + address(request), 30)
+    session_id = await owner(request, session_id)
     limit("sid" + session_id, 10)
     photo = await asyncio.to_thread(prepare, await image.read(LIMIT + 1), image.filename or "")
     key = f"{VERSION}:{kind}:{photo.phash}:{photo.digest}:{lang}:{cfg.demo}:{university}"
@@ -145,6 +135,10 @@ async def analyze(
         if (count or 0) >= (cfg.demo_limit if cfg.demo else cfg.weekly_limit):
             raise HTTPException(429, "Исчерпан лимит проверок за неделю")
         payload = cached.result if cached else await assess(db, photo, kind, lang, university)
+        if not cached:
+            payload["sample"] = bool(
+                await db.scalar(select(Item.id).where(Item.phash == photo.phash).limit(1))
+            ) or (image.filename or "").startswith("study-")
         a = Analysis(
             id=uid(),
             session=session_id,
@@ -163,7 +157,8 @@ async def analyze(
         return result(a)
 
 
-async def owned(id: str, sid: str) -> Analysis:
+async def owned(id: str, sid: str, request: Request) -> Analysis:
+    sid = await owner(request, sid)
     async with sessions() as db:
         a = await db.get(Analysis, id)
         if not a or a.session != sid:
@@ -172,21 +167,21 @@ async def owned(id: str, sid: str) -> Analysis:
 
 
 @app.get(prefix + "/analyses/{id}")
-async def analysis(id: str, sid: Session) -> Result:
-    return result(await owned(id, sid))
+async def analysis(id: str, sid: Session, request: Request) -> Result:
+    return result(await owned(id, sid, request))
 
 
 @app.get(prefix + "/analyses/{id}/photo")
-async def photo(id: str, sid: Session) -> FileResponse:
-    a = await owned(id, sid)
+async def photo(id: str, sid: Session, request: Request) -> FileResponse:
+    a = await owned(id, sid, request)
     if not available(a):
         raise HTTPException(410, "Срок хранения истёк")
     return FileResponse(picture(a), headers={"Cache-Control": "private, no-store"})
 
 
 @app.post(prefix + "/analyses/{id}/save")
-async def save(id: str, sid: Session) -> Result:
-    a = await owned(id, sid)
+async def save(id: str, sid: Session, request: Request) -> Result:
+    a = await owned(id, sid, request)
     if not available(a):
         raise HTTPException(410, "Срок хранения истёк")
     a.saved = True
@@ -197,7 +192,8 @@ async def save(id: str, sid: Session) -> Result:
 
 
 @app.get(prefix + "/me/progress")
-async def progress(sid: Session) -> Progress:
+async def progress(sid: Session, request: Request) -> Progress:
+    sid = await owner(request, sid)
     async with sessions() as db:
         rows = (
             await db.scalars(
