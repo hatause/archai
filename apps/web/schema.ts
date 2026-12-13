@@ -491,6 +491,16 @@ export interface components {
              * @enum {string}
              */
             lang: "ru" | "kk" | "en";
+            /**
+             * Auto Align
+             * @default true
+             */
+            auto_align: boolean;
+            /**
+             * Previous Id
+             * @default
+             */
+            previous_id: string;
         };
         /** Body_approve_api_v1_admin_candidates__id__approve_post */
         Body_approve_api_v1_admin_candidates__id__approve_post: {
@@ -558,6 +568,18 @@ export interface components {
              */
             local: string;
         };
+        /** Comparison */
+        Comparison: {
+            /** Previous Id */
+            previous_id: string;
+            /**
+             * Match
+             * @enum {string}
+             */
+            match: "registered" | "unverified" | "recapture";
+            /** Findings */
+            findings?: components["schemas"]["Finding"][];
+        };
         /** Credentials */
         Credentials: {
             /**
@@ -590,6 +612,18 @@ export interface components {
             task: string;
             /** Minutes */
             minutes: number;
+        };
+        /** Finding */
+        Finding: {
+            /** Issue Id */
+            issue_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "improved" | "persists" | "unclear";
+            /** Evidence */
+            evidence: string;
         };
         /** Group */
         Group: {
@@ -626,6 +660,8 @@ export interface components {
         };
         /** History */
         History: {
+            /** Previous Id */
+            previous_id?: string | null;
             /** Id */
             id: string;
             /**
@@ -804,6 +840,13 @@ export interface components {
             disclaimer: string;
             /** Quality Warning */
             quality_warning: string | null;
+            /**
+             * Alignment
+             * @default off
+             * @enum {string}
+             */
+            alignment: "perspective" | "rotation" | "unchanged" | "off";
+            comparison?: components["schemas"]["Comparison"] | null;
             /** Anchors */
             anchors?: components["schemas"]["Anchor"][];
             /** Bindings */
@@ -1213,7 +1256,9 @@ export interface operations {
     };
     photo_api_v1_analyses__id__photo_get: {
         parameters: {
-            query?: never;
+            query?: {
+                view?: "working" | "original" | "registered";
+            };
             header: {
                 "X-Session-ID": string;
             };

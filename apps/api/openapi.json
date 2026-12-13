@@ -431,6 +431,21 @@
             }
           },
           {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "working",
+                "original",
+                "registered"
+              ],
+              "type": "string",
+              "default": "working",
+              "title": "View"
+            }
+          },
+          {
             "name": "X-Session-ID",
             "in": "header",
             "required": true,
@@ -1163,6 +1178,17 @@
             ],
             "title": "Lang",
             "default": "ru"
+          },
+          "auto_align": {
+            "type": "boolean",
+            "title": "Auto Align",
+            "default": true
+          },
+          "previous_id": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Previous Id",
+            "default": ""
           }
         },
         "type": "object",
@@ -1299,6 +1325,36 @@
         ],
         "title": "Candidate"
       },
+      "Comparison": {
+        "properties": {
+          "previous_id": {
+            "type": "string",
+            "title": "Previous Id"
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "registered",
+              "unverified",
+              "recapture"
+            ],
+            "title": "Match"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "type": "array",
+            "title": "Findings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "previous_id",
+          "match"
+        ],
+        "title": "Comparison"
+      },
       "Credentials": {
         "properties": {
           "email": {
@@ -1363,6 +1419,36 @@
           "minutes"
         ],
         "title": "Exercise"
+      },
+      "Finding": {
+        "properties": {
+          "issue_id": {
+            "type": "string",
+            "title": "Issue Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "improved",
+              "persists",
+              "unclear"
+            ],
+            "title": "Status"
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "issue_id",
+          "status",
+          "evidence"
+        ],
+        "title": "Finding"
       },
       "Group": {
         "properties": {
@@ -1463,6 +1549,17 @@
       },
       "History": {
         "properties": {
+          "previous_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Id"
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -1904,6 +2001,27 @@
               }
             ],
             "title": "Quality Warning"
+          },
+          "alignment": {
+            "type": "string",
+            "enum": [
+              "perspective",
+              "rotation",
+              "unchanged",
+              "off"
+            ],
+            "title": "Alignment",
+            "default": "off"
+          },
+          "comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Comparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "anchors": {
             "items": {

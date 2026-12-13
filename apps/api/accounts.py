@@ -238,6 +238,7 @@ async def summary(db: AsyncSession, group: Cohort, user: Member) -> Group:
             Analysis.result["demo"].as_boolean().is_(False),
             Analysis.result["overall_score"].as_integer() > 0,
             Analysis.result["sample"].as_boolean().is_(False),
+            Analysis.result["recapture"].as_boolean().is_not(True),
         )
         .order_by(Analysis.created)
     )

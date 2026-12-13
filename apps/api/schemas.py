@@ -112,7 +112,25 @@ class AnalysisResult(BaseModel):
         return self
 
 
+class Finding(BaseModel):
+    issue_id: str
+    status: Literal["improved", "persists", "unclear"]
+    evidence: str = Field(min_length=1, max_length=500)
+
+
+class Revisit(BaseModel):
+    findings: list[Finding]
+
+
+class Comparison(BaseModel):
+    previous_id: str
+    match: Literal["registered", "unverified", "recapture"]
+    findings: list[Finding] = Field(default_factory=list)
+
+
 class Result(AnalysisResult):
+    alignment: Literal["perspective", "rotation", "unchanged", "off"] = "off"
+    comparison: Comparison | None = None
     anchors: list[Anchor] = Field(default_factory=list)
     bindings: list[Binding] = Field(default_factory=list)
     id: str
@@ -129,6 +147,7 @@ class Entry(BaseModel):
 
 
 class History(BaseModel):
+    previous_id: str | None = None
     id: str
     kind: Kind
     date: str
