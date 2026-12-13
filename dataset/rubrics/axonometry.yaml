@@ -1,0 +1,6 @@
+weights:
+  perspective: 30
+  proportions: 25
+  ellipses: 20
+  line_quality: 15
+  cleanliness: 10

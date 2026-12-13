@@ -21,10 +21,320 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Waitlist */
+        post: operations["waitlist_api_v1_waitlist_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Analyze */
+        post: operations["analyze_api_v1_analyze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Analysis */
+        get: operations["analysis_api_v1_analyses__id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyses/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Photo */
+        get: operations["photo_api_v1_analyses__id__photo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyses/{id}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save */
+        post: operations["save_api_v1_analyses__id__save_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Progress */
+        get: operations["progress_api_v1_me_progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: never;
+    schemas: {
+        /** Advice */
+        Advice: {
+            /** Advice */
+            advice: string;
+            /** Product Category */
+            product_category: string;
+        };
+        /** Annotation */
+        Annotation: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "point" | "box" | "line" | "polyline" | "ellipse";
+            /** Points */
+            points: components["schemas"]["Point"][];
+            /**
+             * Rx
+             * @default 0
+             */
+            rx: number;
+            /**
+             * Ry
+             * @default 0
+             */
+            ry: number;
+            /**
+             * Rotation
+             * @default 0
+             */
+            rotation: number;
+        };
+        /** Body_analyze_api_v1_analyze_post */
+        Body_analyze_api_v1_analyze_post: {
+            /**
+             * Image
+             * Format: binary
+             */
+            image: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "academic_drawing" | "technical_drawing" | "axonometry" | "composition" | "model_photo";
+            /** Session Id */
+            session_id: string;
+            /**
+             * University
+             * @default
+             */
+            university: string;
+            /**
+             * Lang
+             * @default ru
+             * @enum {string}
+             */
+            lang: "ru" | "kk" | "en";
+        };
+        /** Entry */
+        Entry: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "applicant" | "student" | "teacher" | "bureau";
+        };
+        /** Exercise */
+        Exercise: {
+            /** Task */
+            task: string;
+            /** Minutes */
+            minutes: number;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
+        /** History */
+        History: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "academic_drawing" | "technical_drawing" | "axonometry" | "composition" | "model_photo";
+            /** Date */
+            date: string;
+            /** Score */
+            score: number;
+            /** Skills */
+            skills: {
+                [key: string]: number;
+            };
+            /** Demo */
+            demo: boolean;
+        };
+        /** Issue */
+        Issue: {
+            /** Id */
+            id: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "perspective" | "proportions" | "tone" | "line_quality" | "composition" | "ellipses" | "section_drawing" | "cleanliness" | "standards_gost";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "low" | "medium" | "high";
+            /** Title */
+            title: string;
+            /** Explanation */
+            explanation: string;
+            annotation: components["schemas"]["Annotation"];
+        };
+        /** Mark */
+        Mark: {
+            /**
+             * Criterion
+             * @enum {string}
+             */
+            criterion: "perspective" | "proportions" | "tone" | "line_quality" | "composition" | "ellipses" | "section_drawing" | "cleanliness" | "standards_gost";
+            /** Points */
+            points: number;
+            /** Maximum */
+            maximum: number;
+        };
+        /** Point */
+        Point: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** Progress */
+        Progress: {
+            /** History */
+            history: components["schemas"]["History"][];
+            /** Exercises */
+            exercises: components["schemas"]["Exercise"][];
+        };
+        /** Result */
+        Result: {
+            /** Overall Score */
+            overall_score: number;
+            /** Score Breakdown */
+            score_breakdown: components["schemas"]["Mark"][];
+            /** Issues */
+            issues: components["schemas"]["Issue"][];
+            /** Fix Plan */
+            fix_plan: components["schemas"]["Step"][];
+            /** Exercises */
+            exercises: components["schemas"]["Exercise"][];
+            /** Tool Advice */
+            tool_advice: components["schemas"]["Advice"][];
+            /** References Used */
+            references_used: string[];
+            /** Disclaimer */
+            disclaimer: string;
+            /** Quality Warning */
+            quality_warning: string | null;
+            /** Id */
+            id: string;
+            /** Demo */
+            demo: boolean;
+            /** Fallback */
+            fallback: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "academic_drawing" | "technical_drawing" | "axonometry" | "composition" | "model_photo";
+            /** Image Url */
+            image_url: string | null;
+            /** Saved */
+            saved: boolean;
+        };
+        /** Step */
+        Step: {
+            /** Order */
+            order: number;
+            /** Action */
+            action: string;
+            /** Tool */
+            tool: string;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
+    };
     responses: never;
     parameters: never;
     requestBodies: never;
@@ -51,6 +361,204 @@ export interface operations {
                     "application/json": {
                         [key: string]: boolean;
                     };
+                };
+            };
+        };
+    };
+    waitlist_api_v1_waitlist_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Entry"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analyze_api_v1_analyze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_analyze_api_v1_analyze_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analysis_api_v1_analyses__id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Session-ID": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    photo_api_v1_analyses__id__photo_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Session-ID": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_api_v1_analyses__id__save_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Session-ID": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    progress_api_v1_me_progress_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Session-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Progress"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

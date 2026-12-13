@@ -1,8 +1,216 @@
-from fastapi import FastAPI
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, suppress
+from datetime import timedelta
+from pathlib import Path
+from time import monotonic, time
+from typing import Annotated, cast
 
-app = FastAPI(title="ArchMentor AI")
+from fastapi import FastAPI, Form, Header, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
-@app.get("/api/v1/health")
+from core import MEDIA, Analysis, Signup, cfg, log, now, sessions, uid
+from mentor import demo
+from photos import LIMIT, prepare
+from schemas import Entry, History, Kind, Lang, Progress, Result
+
+prefix = "/api/v1"
+
+
+async def purge() -> None:
+    while True:
+        try:
+            async with sessions() as db:
+                saved = set(await db.scalars(select(Analysis.id).where(Analysis.saved)))
+            for path in MEDIA.glob("*.jpg"):
+                if (
+                    path.stem not in saved
+                    and time() - path.stat().st_mtime > cfg.upload_ttl_hours * 3600
+                ):
+                    path.unlink(missing_ok=True)
+        except Exception as e:
+            log.error("cleanup", reason=type(e).__name__)
+        await asyncio.sleep(300)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    MEDIA.mkdir(exist_ok=True)
+    task = asyncio.create_task(purge())
+    yield
+    task.cancel()
+    with suppress(asyncio.CancelledError):
+        await task
+
+
+app = FastAPI(title="ArchMentor AI", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[cfg.cors_origin],
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+Session = Annotated[str, Header(min_length=16, max_length=100, alias="X-Session-ID")]
+rates: dict[str, list[float]] = {}
+locks = [asyncio.Lock() for _ in range(128)]
+
+
+def limit(key: str, n: int) -> None:
+    stamp = monotonic()
+    if len(rates) > 2048:
+        for old in list(rates):
+            if rates[old][-1] < stamp - 60:
+                rates.pop(old)
+    recent = [v for v in rates.get(key, []) if v > stamp - 60]
+    if len(recent) >= n:
+        raise HTTPException(429, "Слишком много запросов. Подожди минуту.")
+    rates[key] = recent + [stamp]
+
+
+def address(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+@app.get(prefix + "/health")
 def health() -> dict[str, bool]:
+    return {"ok": True, "demo": cfg.demo}
+
+
+@app.post(prefix + "/waitlist")
+async def waitlist(entry: Entry, request: Request) -> dict[str, bool]:
+    limit("mail" + address(request), 12)
+    async with sessions() as db:
+        db.add(Signup(email=entry.email.lower(), role=entry.role))
+        try:
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
     return {"ok": True}
 
+
+def picture(a: Analysis) -> Path:
+    return MEDIA / (a.id + ".jpg")
+
+
+def available(a: Analysis) -> bool:
+    return picture(a).is_file() and (
+        a.saved or now() - a.created < timedelta(hours=cfg.upload_ttl_hours)
+    )
+
+
+def result(a: Analysis) -> Result:
+    return Result(
+        **a.result,
+        id=a.id,
+        kind=cast(Kind, a.kind),
+        saved=a.saved,
+        image_url=f"{prefix}/analyses/{a.id}/photo" if available(a) else None,
+    )
+
+
+@app.post(prefix + "/analyze")
+async def analyze(
+    request: Request,
+    image: UploadFile,
+    kind: Annotated[Kind, Form()],
+    session_id: Annotated[str, Form(min_length=16, max_length=100)],
+    university: Annotated[str, Form(max_length=100)] = "",
+    lang: Annotated[Lang, Form()] = "ru",
+) -> Result:
+    limit("ip" + address(request), 30)
+    limit("sid" + session_id, 10)
+    photo = await asyncio.to_thread(prepare, await image.read(LIMIT + 1), image.filename or "")
+    key = f"{kind}:{photo.phash}:{photo.digest}:{lang}:{cfg.demo}"
+    async with locks[hash(session_id) % 128], sessions() as db:
+        cached = await db.scalar(
+            select(Analysis).where(Analysis.key == key).order_by(Analysis.created.desc())
+        )
+        if cached and cached.session == session_id and available(cached):
+            return result(cached)
+        count = await db.scalar(
+            select(func.count())
+            .select_from(Analysis)
+            .where(Analysis.session == session_id, Analysis.created > now() - timedelta(days=7))
+        )
+        if (count or 0) >= (cfg.demo_limit if cfg.demo else cfg.weekly_limit):
+            raise HTTPException(429, "Исчерпан лимит проверок за неделю")
+        payload = (
+            cached.result
+            if cached
+            else dict(**demo(photo, kind, lang).model_dump(), demo=True, fallback=False)
+        )
+        a = Analysis(id=uid(), session=session_id, kind=kind, key=key, result=payload)
+        db.add(a)
+        await asyncio.to_thread(picture(a).write_bytes, photo.original)
+        try:
+            await db.commit()
+        except Exception:
+            picture(a).unlink(missing_ok=True)
+            raise
+        log.info("analysis", kind=kind, demo=payload["demo"], cached=bool(cached))
+        return result(a)
+
+
+async def owned(id: str, sid: str) -> Analysis:
+    async with sessions() as db:
+        a = await db.get(Analysis, id)
+        if not a or a.session != sid:
+            raise HTTPException(404, "Нет такого разбора")
+        return a
+
+
+@app.get(prefix + "/analyses/{id}")
+async def analysis(id: str, sid: Session) -> Result:
+    return result(await owned(id, sid))
+
+
+@app.get(prefix + "/analyses/{id}/photo")
+async def photo(id: str, sid: Session) -> FileResponse:
+    a = await owned(id, sid)
+    if not available(a):
+        raise HTTPException(410, "Срок хранения истёк")
+    return FileResponse(picture(a), headers={"Cache-Control": "private, no-store"})
+
+
+@app.post(prefix + "/analyses/{id}/save")
+async def save(id: str, sid: Session) -> Result:
+    a = await owned(id, sid)
+    if not available(a):
+        raise HTTPException(410, "Срок хранения истёк")
+    a.saved = True
+    async with sessions() as db:
+        db.add(a)
+        await db.commit()
+    return result(a)
+
+
+@app.get(prefix + "/me/progress")
+async def progress(sid: Session) -> Progress:
+    async with sessions() as db:
+        rows = (
+            await db.scalars(
+                select(Analysis).where(Analysis.session == sid).order_by(Analysis.created)
+            )
+        ).all()
+        history = []
+        for a in rows:
+            r = result(a)
+            skills: dict[str, int] = {
+                m.criterion: round(100 * m.points / m.maximum) for m in r.score_breakdown
+            }
+            if a.kind == "axonometry":
+                skills["axonometry"] = r.overall_score
+            history.append(
+                History(
+                    id=a.id,
+                    kind=r.kind,
+                    date=a.created.isoformat() + "Z",
+                    score=r.overall_score,
+                    skills=skills,
+                    demo=r.demo,
+                )
+            )
+        return Progress(history=history, exercises=result(rows[-1]).exercises if rows else [])

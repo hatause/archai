@@ -1,0 +1,6 @@
+weights:
+  proportions: 30
+  composition: 25
+  cleanliness: 20
+  tone: 15
+  perspective: 10

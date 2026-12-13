@@ -1,0 +1,6 @@
+weights:
+  section_drawing: 30
+  standards_gost: 25
+  line_quality: 20
+  proportions: 15
+  cleanliness: 10
