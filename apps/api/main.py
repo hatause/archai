@@ -12,8 +12,8 @@ from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
+from ai import assess
 from core import MEDIA, Analysis, Signup, cfg, log, now, sessions, uid
-from mentor import demo
 from photos import LIMIT, prepare
 from schemas import Entry, History, Kind, Lang, Progress, Result
 
@@ -123,7 +123,7 @@ async def analyze(
     limit("ip" + address(request), 30)
     limit("sid" + session_id, 10)
     photo = await asyncio.to_thread(prepare, await image.read(LIMIT + 1), image.filename or "")
-    key = f"{kind}:{photo.phash}:{photo.digest}:{lang}:{cfg.demo}"
+    key = f"{kind}:{photo.phash}:{photo.digest}:{lang}:{cfg.demo}:{university}"
     async with locks[hash(session_id) % 128], sessions() as db:
         cached = await db.scalar(
             select(Analysis).where(Analysis.key == key).order_by(Analysis.created.desc())
@@ -137,12 +137,14 @@ async def analyze(
         )
         if (count or 0) >= (cfg.demo_limit if cfg.demo else cfg.weekly_limit):
             raise HTTPException(429, "Исчерпан лимит проверок за неделю")
-        payload = (
-            cached.result
-            if cached
-            else dict(**demo(photo, kind, lang).model_dump(), demo=True, fallback=False)
+        payload = cached.result if cached else await assess(db, photo, kind, lang, university)
+        a = Analysis(
+            id=uid(),
+            session=session_id,
+            kind=kind,
+            key=uid() if payload["fallback"] else key,
+            result=payload,
         )
-        a = Analysis(id=uid(), session=session_id, kind=kind, key=key, result=payload)
         db.add(a)
         await asyncio.to_thread(picture(a).write_bytes, photo.original)
         try:
