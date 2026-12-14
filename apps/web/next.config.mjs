@@ -1,6 +1,7 @@
 const config = {
   devIndicators: false,
   allowedDevOrigins: ["127.0.0.1"],
+  output: process.env.WIN_PACKAGE ? "standalone" : undefined,
   distDir: process.env.E2E ? ".next-e2e" : ".next",
   async rewrites() {
     return [

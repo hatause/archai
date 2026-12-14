@@ -24,3 +24,4 @@ dataset/candidates/*.lock
 .next-e2e/
 apps/web/next-env.d.ts
 /private-review/
+/ArchMentor-AI-Setup.exe
