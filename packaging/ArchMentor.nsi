@@ -62,7 +62,7 @@ Section
  Delete "$INSTDIR\activation.dpapi"
 !endif
  SetOutPath "$INSTDIR\python"
- File /r /x "__pycache__" /x ".lock" /x "*.pyc" "${STAGE}\python\*.*"
+ File /r /x "__pycache__" /x ".lock" /x "*.pyc" /x "bin" "${STAGE}\python\*.*"
  SetOutPath "$INSTDIR\web"
  File /r /x ".env*" "${STAGE}\web\*.*"
  SetOutPath "$INSTDIR\apps\api"
