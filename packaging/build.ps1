@@ -1,4 +1,4 @@
-param([string]$Makensis="makensis.exe")
+param([string]$Makensis="makensis.exe", [switch]$Gemini)
 $ErrorActionPreference="Stop"
 Set-Location "$PSScriptRoot\.."
 function Assert-Success { if ($LASTEXITCODE) {throw "Build failed ($LASTEXITCODE)"} }
@@ -23,6 +23,14 @@ uv run --no-project --python 3.13 python packaging/stage.py $stage
 Assert-Success
 $version=node -v
 Invoke-WebRequest "https://raw.githubusercontent.com/nodejs/node/$version/LICENSE" -OutFile "$stage\NODE-LICENSE.txt"
-& $Makensis -V2 -INPUTCHARSET UTF8 "-DSTAGE=$stage" packaging/ArchMentor.nsi
+$target="ArchMentor-AI-Setup.exe"
+$options=@("-V2", "-INPUTCHARSET", "UTF8", "-DSTAGE=$stage")
+if ($Gemini) {
+    & "$stage\python\python.exe" -B -X utf8 packaging/seal_gemini.py $stage
+    Assert-Success
+    $options += "-DGEMINI"
+    $target="ArchMentor-AI-Gemini-Setup.exe"
+}
+& $Makensis @options packaging/ArchMentor.nsi
 Assert-Success
-Get-FileHash ArchMentor-AI-Setup.exe
+Get-FileHash $target

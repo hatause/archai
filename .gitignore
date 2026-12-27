@@ -1,4 +1,4 @@
-/.env
+.env
 .env.local
 /*.jpg
 /*.pdf
@@ -25,3 +25,13 @@ dataset/candidates/*.lock
 apps/web/next-env.d.ts
 /private-review/
 /ArchMentor-AI-Setup.exe
+/ArchMentor-AI-Gemini-Setup.exe
+
+# Local builds, activation files and private materials
+/ArchMentor-Pitch/
+*.exe
+*.sqlite*
+gemini.bin
+activation.dpapi
+activation.new
+Gemini-*.txt

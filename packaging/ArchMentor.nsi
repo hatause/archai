@@ -1,7 +1,11 @@
 Unicode true
 RequestExecutionLevel user
 Name "ArchMentor AI"
+!ifdef GEMINI
+OutFile "..\ArchMentor-AI-Gemini-Setup.exe"
+!else
 OutFile "..\ArchMentor-AI-Setup.exe"
+!endif
 InstallDir "$LOCALAPPDATA\ArchMentor AI"
 SetCompressor zlib
 !include "MUI2.nsh"
@@ -9,7 +13,11 @@ SetCompressor zlib
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION Launch
 !define MUI_FINISHPAGE_RUN_TEXT "Открыть ArchMentor AI"
+!ifdef GEMINI
+!define MUI_FINISHPAGE_TEXT "При первом запуске введите отдельный код активации. Для анализа фото отправляются в Google Gemini. Нужен интернет. Оставьте окно сервера открытым."
+!else
 !define MUI_FINISHPAGE_TEXT "При первом запуске создаётся локальная база. Сайт откроется автоматически. Оставьте окно сервера открытым во время работы."
+!endif
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -43,6 +51,16 @@ Section
  File "${STAGE}\node.exe"
  File "${STAGE}\NODE-LICENSE.txt"
  File "start.py"
+!ifdef GEMINI
+ File "${STAGE}\gemini.bin"
+ File "${STAGE}\studies.json"
+ SetOutPath "$INSTDIR\apps\api"
+ File "gemini_access.py"
+!else
+ Delete "$INSTDIR\gemini.bin"
+ Delete "$INSTDIR\studies.json"
+ Delete "$INSTDIR\activation.dpapi"
+!endif
  SetOutPath "$INSTDIR\python"
  File /r /x "__pycache__" /x ".lock" /x "*.pyc" "${STAGE}\python\*.*"
  SetOutPath "$INSTDIR\web"
@@ -86,6 +104,10 @@ Section "Uninstall"
  Delete "$INSTDIR\node.exe"
  Delete "$INSTDIR\NODE-LICENSE.txt"
  Delete "$INSTDIR\start.py"
+ Delete "$INSTDIR\gemini.bin"
+ Delete "$INSTDIR\studies.json"
+ Delete "$INSTDIR\activation.dpapi"
+ Delete "$INSTDIR\activation.new"
  Delete "$INSTDIR\running.port"
  Delete "$INSTDIR\startup.log"
  Delete "$INSTDIR\msvcp140*.dll"

@@ -119,8 +119,20 @@ def main():
         "ADMIN_TOKEN",
         "GEMINI_API_KEY",
         "MOCK_AI",
+        "GOOGLE_API_KEY",
+        "GOOGLE_GENAI_USE_VERTEXAI",
+        "GOOGLE_GEMINI_BASE_URL",
+        "GEMINI_MODEL",
+        "EMBED_MODEL",
     ):
         env.pop(key, None)
+    private = (ROOT / "gemini.bin").is_file()
+    api_env = env.copy()
+    if private:
+        from gemini_access import unlock
+
+        api_env.update(unlock())
+        print("Gemini активирован. Для анализа нужен интернет.", flush=True)
     with open("startup.log", "wb") as log:
         opts = {
             "env": env,
@@ -136,7 +148,11 @@ def main():
             check=True,
             **opts,
         )
-        if new or not Path("indexed").exists():
+        if private:
+            subprocess.run(
+                [PY, "-B", "-X", "utf8", "gemini_access.py"], cwd=API, check=True, **opts
+            )
+        elif new or not Path("indexed").exists():
             print("Индексация учебных примеров…", flush=True)
             subprocess.run(
                 [PY, "-B", "-X", "utf8", "dataset.py", "index"],
@@ -162,7 +178,7 @@ def main():
                 "18080",
             ],
             cwd=API,
-            **opts,
+            **dict(opts, env=api_env),
         )
         web = launch(
             servers, [ROOT / "node.exe", "server.js"], cwd=ROOT / "web", **opts
